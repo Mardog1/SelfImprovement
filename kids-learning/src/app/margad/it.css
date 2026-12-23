@@ -1,0 +1,39 @@
+/* The IT part's own look. Everything is prefixed "it-", because the kids' styles in ../globals.css are global. */
+@reference "../globals.css";
+
+.it {
+  background: #f1efe9;
+  color: #17181c;
+  font-family: var(--font-it);
+}
+.it :is(h1, h2, h3) {
+  font-family: var(--font-it);
+}
+.it-board {
+  background-color: #f4b81f;
+  background-image: radial-gradient(circle at 50% 42%, #8a5f00 0 2.6px, #ffd768 2.7px 3.6px, transparent 3.8px);
+  background-size: 26px 26px;
+  box-shadow: inset 0 10px 0 #fbd05a, inset 0 -10px 0 #d99a0b;
+}
+
+@layer components {
+  .it-panel {
+    @apply rounded-2xl border-[3px] border-it-ink bg-white p-5 shadow-[6px_6px_0_#17181c];
+  }
+  .it-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-[3px] border-it-ink bg-it-ink px-5 py-3 font-bold text-white shadow-[4px_4px_0_#d99a0b] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-40;
+  }
+  .it-btn-light {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-[3px] border-it-ink bg-white px-5 py-3 font-bold shadow-[4px_4px_0_#17181c] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
+  }
+  .it-choice {
+    @apply w-full rounded-xl border-[3px] border-it-ink bg-white px-4 py-3 text-left font-medium transition hover:bg-it-soft;
+  }
+  .it-choice[aria-pressed="true"] {
+    @apply bg-it-ink text-white;
+  }
+}
+.it :focus-visible {
+  outline: 3px solid #1f4fd8;
+  outline-offset: 2px;
+}

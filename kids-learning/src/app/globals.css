@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../it/theme.css";
 
 @theme inline {
   --font-sans: var(--font-body);

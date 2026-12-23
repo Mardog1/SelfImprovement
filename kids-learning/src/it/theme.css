@@ -1,0 +1,9 @@
+/* Colours of the IT part (/margad), prefixed so they never change the kids' colours. */
+@theme inline {
+  --color-it-board: #f4b81f;
+  --color-it-ink: #17181c;
+  --color-it-soft: #f1efe9;
+  --color-it-blue: #1f4fd8;
+  --color-it-red: #d4231a;
+  --color-it-green: #138a3e;
+}
