@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Lesson, Unit } from "@/lib/curriculum";
 import { dayKey, QUIZ_PASS_PCT, type Lessons } from "@/lib/progress";
 import { choiceOrder } from "@/lib/shuffle";
 import { skillById } from "@/lib/skills";
-import { LESSONS_KEY, load, save } from "@/lib/store";
+import { MAX_MISSES, type Miss } from "@/lib/analysis-schema";
+import { LESSONS_KEY, load, MISSES_KEY, save } from "@/lib/store";
 import { ExtraQuiz } from "./ExtraQuiz";
 import { RichText } from "./RichText";
 import { Tutor } from "./Tutor";
@@ -19,7 +20,17 @@ const PHASES = [
 
 type Draft = { phase: number; startedAt: number; checked: number[] };
 
-export function LessonSession({ unit, lesson, byAi }: { unit: Unit; lesson: Lesson; byAi: boolean }) {
+export function LessonSession({
+  unit,
+  lesson,
+  byAi,
+  children,
+}: {
+  unit: Unit;
+  lesson: Lesson;
+  byAi: boolean;
+  children?: ReactNode; // shown while reading
+}) {
   const draftKey = `itl.draft.${unit.id}`;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [now, setNow] = useState(0);
@@ -56,6 +67,10 @@ export function LessonSession({ unit, lesson, byAi }: { unit: Unit; lesson: Less
 
   function grade() {
     setGraded(true);
+    const missed: Miss[] = lesson.quiz
+      .filter((q, i) => answers[i] !== q.answer)
+      .map((q) => ({ unitId: unit.id, text: q.text, date: dayKey() }));
+    if (missed.length) save(MISSES_KEY, [...(load<Miss[]>(MISSES_KEY) ?? []), ...missed].slice(-MAX_MISSES));
     if (!passed) return;
     const all = load<Lessons>(LESSONS_KEY) ?? {};
     // Reviewing an old lesson keeps its first result.
@@ -100,6 +115,7 @@ export function LessonSession({ unit, lesson, byAi }: { unit: Unit; lesson: Less
 
         {draft.phase === 0 && (
           <>
+            {children}
             {lesson.read.map((p) => (
               <p key={p} className="text-lg leading-relaxed"><RichText>{p}</RichText></p>
             ))}

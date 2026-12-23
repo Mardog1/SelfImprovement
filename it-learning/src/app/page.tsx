@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AnalysisCard, useAnalyze } from "@/components/AnalysisCard";
 import { SkillTree } from "@/components/SkillTree";
 import { PLACEMENT } from "@/lib/questions";
 import { SKILLS, skillById } from "@/lib/skills";
@@ -21,6 +22,7 @@ import { clear, PLACEMENT_KEY, useLessons, usePlacement } from "@/lib/store";
 export default function Home() {
   const result = usePlacement();
   const lessons = useLessons();
+  const analysis = useAnalyze();
   const scores = result ? scoreBySkill(result.answers) : null;
   const states = nodeStates(scores, lessons);
   const start = result ? startingSkill(states) : null;
@@ -86,6 +88,8 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      {result && <AnalysisCard analyze={analysis} />}
 
       <SkillTree states={states} scores={scores} start={start?.id ?? null} />
       <p className="text-center text-sm text-[#5b5a55]">

@@ -6,7 +6,7 @@ import { writeLesson } from "@/app/actions";
 import type { Lesson, Unit } from "@/lib/curriculum";
 import { PLACEMENT } from "@/lib/questions";
 import { skillById } from "@/lib/skills";
-import { GENERATED_KEY, load, save, useGenerated, usePlacement } from "@/lib/store";
+import { GENERATED_KEY, load, save, useAnalysis, useGenerated, usePlacement } from "@/lib/store";
 import { AiError, type Failure } from "./AiError";
 import { LessonSession } from "./LessonSession";
 
@@ -14,21 +14,46 @@ import { LessonSession } from "./LessonSession";
 export function LessonLoader({ unit }: { unit: Unit }) {
   const generated = useGenerated()[unit.id];
   const placement = usePlacement();
+  const saved = useAnalysis();
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, start] = useTransition();
-
-  const lesson = unit.lesson ?? generated;
-  if (lesson) return <LessonSession unit={unit} lesson={lesson} byAi={!unit.lesson} />;
 
   function write() {
     setFailure(null);
     start(async () => {
+      const analysis = saved && {
+        summary: saved.summary,
+        strengths: saved.strengths,
+        gaps: saved.gaps,
+        lessonAdvice: saved.lessonAdvice,
+      };
       const missed = placement ? PLACEMENT.filter((q) => placement.answers[q.id] !== q.answer).map((q) => q.id) : [];
-      const res = await writeLesson(unit.id, missed).catch((): Failure => ({ error: "Сервертэй холбогдож чадсангүй." }));
+      const res = await writeLesson(unit.id, missed, analysis).catch((): Failure => ({ error: "Сервертэй холбогдож чадсангүй." }));
       if ("data" in res) save(GENERATED_KEY, { ...load<Record<string, Lesson>>(GENERATED_KEY), [unit.id]: res.data });
       else setFailure(res);
     });
   }
+
+  const lesson = generated ?? unit.lesson;
+  if (lesson)
+    return (
+      <LessonSession key={generated ? "ai" : "base"} unit={unit} lesson={lesson} byAi={Boolean(generated)}>
+        {!generated && saved && (
+          <div className="rounded-xl border-[3px] border-dashed border-ink p-4">
+            {failure ? (
+              <AiError failure={failure} retry={write} />
+            ) : (
+              <>
+                <p className="mb-2 text-sm">Энэ бол бүгдэд ижил бэлэн хичээл. AI үүнийг чиний дүнд тааруулж шинээр бичиж чадна.</p>
+                <button className="btn-light text-sm" disabled={busy} onClick={write}>
+                  {busy ? "Бичиж байна, 1-2 минут болж магадгүй…" : "Надад тааруулж бичүүлэх"}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </LessonSession>
+    );
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6">

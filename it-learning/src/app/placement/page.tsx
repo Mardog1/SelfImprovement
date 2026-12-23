@@ -7,6 +7,7 @@ import { SKILLS, skillById } from "@/lib/skills";
 import { MASTERY_PCT, scoreBySkill, xpFrom } from "@/lib/progress";
 import { choiceOrder } from "@/lib/shuffle";
 import { PLACEMENT_KEY, save } from "@/lib/store";
+import { AnalysisCard, useAnalyze } from "@/components/AnalysisCard";
 
 const SKIP = -1;
 
@@ -15,6 +16,7 @@ export default function Placement() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [done, setDone] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const analysis = useAnalyze();
   const startedAt = useRef<number | null>(null);
 
   useEffect(() => {
@@ -36,6 +38,7 @@ export default function Placement() {
     if (i < PLACEMENT.length - 1) return setI(i + 1);
     save(PLACEMENT_KEY, { takenAt: new Date().toISOString(), answers, seconds });
     setDone(true);
+    analysis.run(answers);
   }
 
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
@@ -50,6 +53,7 @@ export default function Placement() {
           <p className="text-sm font-bold">Түвшин тогтоох тест дууслаа · {mm}:{ss}</p>
           <p className="text-5xl font-extrabold">+{xp} XP</p>
         </section>
+        <AnalysisCard analyze={analysis} />
         <section className="panel">
           <h2 className="mb-3 text-xl font-extrabold">Сэдэв тус бүрээр</h2>
           <ul className="flex flex-col gap-2">

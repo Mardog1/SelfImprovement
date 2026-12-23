@@ -2,10 +2,12 @@
 
 import { z } from "zod";
 import { aiJson, aiText, openGate, type AiResult } from "@/lib/ai";
+import { AnalysisSchema, MAX_MISSES, MissSchema, type Analysis } from "@/lib/analysis-schema";
 import { unitById, unitsOf, type Lesson } from "@/lib/curriculum";
 import { LessonSchema, QuizSchema, type QuizItem } from "@/lib/lesson-schema";
 import { PLACEMENT } from "@/lib/questions";
-import { skillById } from "@/lib/skills";
+import { scoreBySkill } from "@/lib/progress";
+import { SKILLS, skillById } from "@/lib/skills";
 
 const BAD = { error: "Хүсэлт буруу байна." };
 
@@ -32,11 +34,49 @@ export async function unlockAi(passcode: string): Promise<boolean> {
   return typeof passcode === "string" && passcode.length <= 200 && openGate(passcode);
 }
 
-/** Writes a lesson for a unit that has none yet, aimed at what the placement test showed. */
-export async function writeLesson(unitId: string, missedIds: string[]): Promise<AiResult<Lesson>> {
+/** Reads the exam and lesson results and says what is strong, what is weak and how to teach it. */
+export async function analyzeResults(answers: Record<string, number>, misses: unknown[]): Promise<AiResult<Analysis>> {
+  const a = z.record(z.string(), z.number().int().min(-1).max(3)).safeParse(answers);
+  const m = z.array(MissSchema).max(MAX_MISSES).safeParse(misses);
+  if (!a.success || !m.success) return BAD;
+  const scores = scoreBySkill(a.data);
+  const table = SKILLS.map((s) => `- ${s.id} (${s.name}): ${scores[s.id].correct}/${scores[s.id].total}`);
+  const wrong = PLACEMENT.filter((q) => a.data[q.id] !== q.answer).map((q) => {
+    const said = q.choices[a.data[q.id]];
+    return `- [${q.skill}, түвшин ${q.level}] ${q.text}\n  ${said ? `Сонгосон: ${said}` : "Мэдэхгүй гэсэн"}. Зөв: ${q.choices[q.answer]}`;
+  });
+  const lessonMisses = m.data.map((x) => `- [${unitById(x.unitId)?.title ?? "?"}, ${x.date}] ${x.text}`);
+  return aiJson(
+    AnalysisSchema,
+    `${TEACHER}
+
+Суралцагчийн шалгалтын дүнг шинжил. Зөвхөн өгсөн өгөгдөлд тулгуурла, оноог өөрөө дахин бүү тоол.
+"Мэдэхгүй" гэсэн нь тухайн зүйлийг үзээгүйг, буруу сонгосон нь буруу ойлголттойг илтгэж болно. Энэ хоёрыг ялга.
+Сэдэв бүрт 5-хан асуулт байгаа тул дүгнэлтээ хэтрүүлж бүү баттай хэл.`,
+    `Түвшин тогтоох тестийн дүн (зөв/нийт):
+${table.join("\n")}
+
+Алдсан асуултууд:
+${wrong.join("\n") || "- байхгүй"}
+
+Хичээлийн тестэд алдсан асуултууд:
+${lessonMisses.join("\n") || "- одоохондоо байхгүй"}
+
+Бич:
+- summary: суралцагчид шууд хандсан 2-4 өгүүлбэр дүгнэлт. Одоогийн түвшин ба хамгийн чухал дараагийн алхам.
+- strengths: сайн мэддэг зүйлс, хамгийн ихдээ 5. Нотолгоогүй бол хоосон үлдээ.
+- gaps: хамгийн чухал дутуу ойлголтууд, чухлаас нь эхлүүлж хамгийн ихдээ 8. detail-д юуг буруу ойлгосон эсвэл мэдэхгүй байгааг хэл.
+- lessonAdvice: энэ хүнд хичээл бэлтгэх багшид зориулсан заавар. Юунаас эхлэх, ямар түвшний жишээ хэрэглэх, юунд илүү цаг өгөх.`,
+  );
+}
+
+/** Writes a lesson for this learner, aimed at what the exams and the analysis showed. */
+export async function writeLesson(unitId: string, missedIds: string[], analysis: unknown): Promise<AiResult<Lesson>> {
   const a = about(String(unitId));
   const missed = z.array(z.string()).max(PLACEMENT.length).safeParse(missedIds);
-  if (!a || a.unit.lesson || !missed.success) return BAD;
+  const an = AnalysisSchema.nullable().safeParse(analysis);
+  if (!a || !missed.success || !an.success) return BAD;
+  const gaps = an.data?.gaps.filter((g) => g.skill === a.unit.skill).map((g) => `- ${g.topic}: ${g.detail}`) ?? [];
   const weak = PLACEMENT.filter((q) => q.skill === a.unit.skill && missed.data.includes(q.id)).map((q) => `- ${q.text}`);
   const others = unitsOf(a.unit.skill).map((x, i) => `${i + 1}. ${x.title}: ${x.goal}${x.id === a.unit.id ? "  <- ЭНЭ ХИЧЭЭЛ" : ""}`);
   return aiJson(
@@ -47,6 +87,7 @@ export async function writeLesson(unitId: string, missedIds: string[]): Promise<
 Сэдвийн бүх хичээл (бусдынх нь агуулгыг бүү давт):
 ${others.join("\n")}
 ${weak.length ? `\nСуралцагч түвшин тогтоох тестэд дараахыг алдсан. Энэ хичээлд хамаатайг нь илүү тайлбарла:\n${weak.join("\n")}\n` : ""}
+${an.data ? `\nСуралцагчийн шалгалтын шинжилгээ. Хичээлийн түвшин, жишээг үүнд тааруул:\n${an.data.lessonAdvice}\n${gaps.join("\n")}\n` : ""}
 1 цагийн хичээл бич:
 - read: 15 минут унших 5-7 догол мөр. Шинэ ойлголт бүрийг бодит жишээтэй тайлбарла.
 - practice: 30 минутын 3 дасгал. Windows дээр үнэгүй хийх боломжтой, алхам нь тодорхой, хүлээгдэх үр дүнг нь хэл. Өгөгдөл устгах, системийг эвдэх эрсдэлтэй алхам бүү оруул.
