@@ -1,16 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SUPABASE_PUBLIC_KEY, SUPABASE_URL, supabaseReady } from "@/lib/supabase/env";
 
 // Refreshes the Supabase session cookie and sends signed-out visitors to login.
 export async function proxy(request: NextRequest) {
   // No database settings: nobody can be checked, so nothing opens.
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!supabaseReady()) {
     return new NextResponse("Сайт хараахан бэлэн болоогүй байна.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    SUPABASE_URL,
+    SUPABASE_PUBLIC_KEY,
     {
       cookies: {
         getAll() {

@@ -1,7 +1,8 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { createServiceClient, supabaseReady } from "@/lib/supabase/server";
+import { supabaseReady, supabaseSecretKey } from "@/lib/supabase/env";
+import { createServiceClient } from "@/lib/supabase/server";
 
 // Children have no password: they tap their picture. That is only safe on a device
 // where a parent has signed in, so a parent's sign-in leaves a signed cookie there.
@@ -10,7 +11,7 @@ import { createServiceClient, supabaseReady } from "@/lib/supabase/server";
 const NAME = "family";
 const YEAR = 60 * 60 * 24 * 365;
 
-const sign = (id: string) => createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!).update(`family-device:${id}`).digest("hex");
+const sign = (id: string) => createHmac("sha256", supabaseSecretKey()).update(`family-device:${id}`).digest("hex");
 const same = (a: string, b: string) => {
   const x = createHmac("sha256", "cmp").update(a).digest(), y = createHmac("sha256", "cmp").update(b).digest();
   return timingSafeEqual(x, y);

@@ -2,16 +2,15 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { SUPABASE_PUBLIC_KEY, SUPABASE_URL, supabaseReady, supabaseSecretKey } from "./env";
 
-/** False when the site has no database settings yet: then nobody is signed in and nothing opens. */
-export const supabaseReady = () =>
-  Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
+export { supabaseReady };
 
 export async function createClient() {
   const cookieStore = await cookies();
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    SUPABASE_URL,
+    SUPABASE_PUBLIC_KEY,
     {
       cookies: {
         getAll() {
@@ -31,7 +30,7 @@ export async function createClient() {
 
 /** Service-role client. Server only: used to create child accounts. */
 export function createServiceClient() {
-  return createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  return createAdminClient(SUPABASE_URL, supabaseSecretKey(), {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }

@@ -8,7 +8,8 @@ import { deviceKids, familyCodeOk, forgetDevice, trustDevice } from "@/lib/famil
 import { createHmac, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createClient, createServiceClient, getMe, supabaseReady } from "@/lib/supabase/server";
+import { supabaseReady, supabaseSecretKey } from "@/lib/supabase/env";
+import { createClient, createServiceClient, getMe } from "@/lib/supabase/server";
 
 const NOT_READY = "Сайтын тохиргоо дутуу байна.";
 
@@ -26,8 +27,13 @@ export async function signIn(_: unknown, form: FormData) {
   });
   if (error) return { error: "Имэйл эсвэл нууц үг буруу байна." };
   const { data: p } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
-  if (p?.role === "parent" || p?.role === "admin") await trustDevice(data.user.id);
-  redirect(safeNext(form.get("next")) ?? homeFor(p?.role));
+  if (!p) {
+    // An account this site did not make.
+    await supabase.auth.signOut();
+    return { error: "Имэйл эсвэл нууц үг буруу байна." };
+  }
+  if (p.role !== "child") await trustDevice(data.user.id);
+  redirect(safeNext(form.get("next")) ?? homeFor(p.role));
 }
 
 export async function signUp(_: unknown, form: FormData) {
@@ -38,14 +44,23 @@ export async function signUp(_: unknown, form: FormData) {
   if (password.length < 8) return { error: "Нууц үг 8-аас дээш тэмдэгттэй байх ёстой." };
   // Accounts are made here, on the server, so public sign-up stays switched off in Supabase.
   const admin = createServiceClient();
+  // The owner: ADMIN_EMAIL if set, otherwise whoever registers first with the family code.
+  const owner = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const { count: admins, error: countErr } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin");
+  if (countErr) return { error: "Мэдээллийн сан бэлэн биш байна." };
+  const isOwner = owner ? owner === email : admins === 0;
   const { data, error } = await admin.auth.admin.createUser({
     email, password, email_confirm: true,
-    user_metadata: { display_name: String(form.get("name") || "").slice(0, 60) },
   });
   if (error || !data.user) return { error: error?.code === "email_exists" ? "Энэ имэйл бүртгэлтэй байна. Нэвтэрнэ үү." : "Бүртгэж чадсангүй. Имэйл, нууц үгээ шалгана уу." };
-  const owner = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const isOwner = Boolean(owner) && owner === email;
-  if (isOwner) await admin.from("profiles").update({ role: "admin" }).eq("id", data.user.id);
+  // Without a profile an account can open nothing, so this row is what lets a parent in.
+  const { error: profileErr } = await admin.from("profiles").upsert({
+    id: data.user.id, role: isOwner ? "admin" : "parent", display_name: String(form.get("name") || "").trim().slice(0, 60) || email.split("@")[0],
+  });
+  if (profileErr) {
+    await admin.auth.admin.deleteUser(data.user.id);
+    return { error: "Бүртгэж чадсангүй. Дахин оролдоно уу." };
+  }
   const { error: inErr } = await (await createClient()).auth.signInWithPassword({ email, password });
   if (inErr) return { error: "Бүртгэл үүслээ. Одоо нэвтэрнэ үү." };
   await trustDevice(data.user.id);
@@ -54,7 +69,7 @@ export async function signUp(_: unknown, form: FormData) {
 
 /** Password for a child account, derived on the server so nobody has to remember one. */
 function kidPassword(childId: string) {
-  return "kid-" + createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!).update(childId).digest("hex").slice(0, 32);
+  return "kid-" + createHmac("sha256", supabaseSecretKey()).update(childId).digest("hex").slice(0, 32);
 }
 
 /** A child taps their picture and goes straight in, but only on a device where their parent has signed in. */
@@ -107,15 +122,13 @@ export async function createChild(_: unknown, form: FormData) {
     email: `${username}@kids.local`,
     password: randomBytes(24).toString("hex"),
     email_confirm: true,
-    user_metadata: { display_name: name },
   });
   if (error || !data.user) return { error: error?.message ?? "Алдаа гарлаа" };
   await admin.auth.admin.updateUserById(data.user.id, { password: kidPassword(data.user.id) });
 
   const { error: upErr } = await admin
     .from("profiles")
-    .update({ role: "child", parent_id: user.id, username, grade, avatar, display_name: name })
-    .eq("id", data.user.id);
+    .upsert({ id: data.user.id, role: "child", parent_id: user.id, username, grade, avatar, display_name: name });
   if (upErr) {
     await admin.auth.admin.deleteUser(data.user.id);
     return { error: upErr.message };

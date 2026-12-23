@@ -44,13 +44,14 @@ where id = (select id from auth.users where email = 'таны@имэйл.mn');
 - Хүүхэд нууц үггүй, нэр дээрээ дарж орно. Гэхдээ **зөвхөн эцэг эх нь нэг удаа нэвтэрсэн төхөөрөмж дээр**. Бусад төхөөрөмж дээр хүүхдийн нэр ч харагдахгүй.
 - Эцэг эхийн булан → «Энэ төхөөрөмж» хэсгээс зөвшөөрлийг болиулж болно.
 - Шинэ эцэг эх бүртгүүлэхэд `FAMILY_CODE` хэрэгтэй. Нийтийн сайт дээр код тохируулаагүй бол бүртгэл хаалттай.
-- `ADMIN_EMAIL`-тэй ижил имэйлээр бүртгүүлсэн хүн админ болно.
+- `FAMILY_CODE`-оор **хамгийн түрүүнд бүртгүүлсэн хүн админ болно**. `ADMIN_EMAIL` тохируулбал зөвхөн тэр имэйл админ болно.
+- Supabase руу шууд бүртгүүлсэн хүнд профайл үүсэхгүй тул юу ч нээгдэхгүй.
 
 ## Vercel + Supabase cloud руу гаргах
-1. Шинэ Supabase төсөл дээр `supabase/migrations/`-ийг ажиллуулна (`npx supabase link` → `npx supabase db push`, эсвэл SQL Editor-т дарааллаар нь).
-2. Supabase → Authentication → Sign In / Providers → **Allow new users to sign up**-ийг унтраана. Бүртгэлийг сайт өөрөө серверээс үүсгэнэ.
-3. Vercel → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FAMILY_CODE` (12+ тэмдэгт), `ADMIN_EMAIL`, `ANTHROPIC_API_KEY`.
-4. Гарсны дараа `ADMIN_EMAIL`-ээрээ бүртгүүлж, хүүхдүүдээ нэмнэ. Компьютер дээрх дүн автоматаар шилжихгүй.
+1. Supabase төслөө Vercel төсөлтэй холбоно (Supabase → Integrations → Vercel). Хаяг, түлхүүрүүд өөрөө орно.
+2. Vercel → Environment Variables: `FAMILY_CODE` (12+ тэмдэгт). AI-д `ANTHROPIC_API_KEY`.
+3. Deploy хийхэд `scripts/migrate.mjs` хүснэгтүүдийг өөрөө үүсгэнэ (`POSTGRES_URL_NON_POOLING` хэрэгтэй). Байхгүй бол `supabase/migrations/`-ийг SQL Editor-т дарааллаар нь ажиллуулна.
+4. Сайт дээр эхэлж бүртгүүлээд, хүүхдүүдээ нэмнэ. Компьютер дээрх дүн автоматаар шилжихгүй.
 
 ## Бүтэц
 - `src/lib/curriculum.ts` — хичээлийн төлөвлөгөө (140 сэдэв, сурах бичгийн хуудасны хамт) ба сэдэв бүрийн тоглоом

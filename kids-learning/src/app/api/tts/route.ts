@@ -13,8 +13,8 @@ export async function GET(req: Request) {
   if (url.searchParams.has("check")) return Response.json({ ok: ready });
   if (!ready) return new Response(null, { status: 503 });
 
-  const { user } = await getMe();
-  if (!user) return new Response(null, { status: 401 });
+  const { profile } = await getMe();
+  if (!profile) return new Response(null, { status: 401 });
   const text = (url.searchParams.get("text") ?? "").slice(0, 400);
   if (!text.trim()) return new Response(null, { status: 400 });
   const voice = url.searchParams.get("voice") === "male" ? "mn-MN-BataaNeural" : "mn-MN-YesuiNeural";
