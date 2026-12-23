@@ -1,0 +1,190 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import confetti from "canvas-confetti";
+import { isScored, type Question } from "@/lib/games";
+import { lessonById, makeQuiz, SUBJECTS, type SubjectId } from "@/lib/curriculum";
+import { saveResult } from "@/app/actions";
+import { sfx } from "@/lib/sfx";
+import { speak, stopSpeaking, useAutoRead, useVoice } from "@/lib/speech";
+import Mascot, { type Mood } from "./Mascot";
+import Rich, { Pic } from "./Rich";
+import { Choice, Match, Memory, Order, Pairs } from "./game/quiz";
+import { Clock, Echo, Feed, Jump, Mix, Move, Pay, Sort, Spell, Trace } from "./game/hands";
+
+const CHEERS = ["Гайхалтай!", "Мундаг байна!", "Зөв!", "Чи чадлаа!", "Яг зөв!"];
+const RETRY = ["Дахиад оролдоорой!", "Бараг л боллоо!", "Дахиад нэг хараарай!"];
+
+type Props = { mode: "lesson"; lessonId: string } | { mode: "quiz"; grade: 1 | 2; subject: SubjectId };
+
+function Speaker({ text, big = false }: { text: string; big?: boolean }) {
+  const voice = useVoice();
+  if (voice === "none") return null;
+  return (
+    <button type="button" aria-label="Сонсох" onClick={() => speak(text)} className={`flex shrink-0 items-center justify-center rounded-full bg-[#e4f3ff] transition active:scale-90 ${big ? "h-20 w-20" : "h-14 w-14"}`}>
+      <Pic e="🔊" size={big ? 44 : 32} />
+    </button>
+  );
+}
+
+export default function Game(props: Props) {
+  const lesson = props.mode === "lesson" ? lessonById(props.lessonId) : undefined;
+  const [questions, setQuestions] = useState<Question[] | null>(null);
+  const [round, setRound] = useState(0);
+  const [i, setI] = useState(0);
+  const [score, setScore] = useState(0);
+  const [mistakes, setMistakes] = useState<string[]>([]);
+  const startedAt = useRef(0);
+
+  if (props.mode === "lesson" && !lesson) return <p>Хичээл олдсонгүй.</p>;
+  const subject = props.mode === "lesson" ? lesson!.subject : props.subject;
+  const grade = props.mode === "lesson" ? lesson!.grade : props.grade;
+  const back = `/kid/${subject}`;
+  const title = lesson ? lesson.title : `${SUBJECTS[subject].name}: сорил`;
+  const intro = lesson ? lesson.intro : "Сурсан бүхнээ шалгацгаая!";
+
+  // Questions are random, so they are built when the child presses Play (in the browser).
+  const start = () => {
+    sfx.star(0);
+    setQuestions(props.mode === "lesson" ? lesson!.make() : makeQuiz(props.grade, props.subject));
+    setI(0); setScore(0); setMistakes([]); setRound((r) => r + 1);
+    startedAt.current = Date.now();
+  };
+
+  if (!questions) {
+    return (
+      <div className="card pop mx-auto max-w-xl space-y-6 text-center">
+        <div className="flex items-end justify-center gap-2"><Mascot size={130} /><Pic e={props.mode === "quiz" ? "🏆" : SUBJECTS[subject].icon} size={92} className="bob mb-6" /></div>
+        <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{title}</h1>
+        <div className="flex items-center justify-center gap-3"><p className="text-xl font-bold text-soft"><Rich>{intro}</Rich></p><Speaker text={`${title}. ${intro}`} /></div>
+        <button className="btn btn-grass px-14 py-5 text-3xl" onClick={start}>Тоглоё!</button>
+      </div>
+    );
+  }
+
+  const total = Math.max(1, questions.filter(isScored).length);
+  if (i >= questions.length) return <Result score={score} total={total} back={back} again={start} />;
+
+  const q = questions[i];
+  const next = (firstTry: boolean) => {
+    const newScore = score + (firstTry && isScored(q) ? 1 : 0);
+    const newMistakes = firstTry ? mistakes : [...mistakes, q.prompt];
+    setScore(newScore);
+    setMistakes(newMistakes);
+    if (i === questions.length - 1) {
+      void saveResult({
+        lessonId: props.mode === "lesson" ? props.lessonId : `${grade}-${subject}-quiz`,
+        subject, grade, kind: props.mode, score: questions.some(isScored) ? newScore : 1, total,
+        durationSec: Math.round((Date.now() - startedAt.current) / 1000), mistakes: newMistakes,
+      });
+      if (!questions.some(isScored)) setScore(1);
+    }
+    setI(i + 1);
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-2xl space-y-4">
+      <div className="flex items-center gap-4">
+        <Link href={back} aria-label="Гарах" className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-2xl font-black text-soft shadow">✕</Link>
+        <div className="h-6 flex-1 overflow-hidden rounded-full bg-white p-1 shadow">
+          <div className="h-full rounded-full bg-gradient-to-r from-[#ffd257] to-[#ffae1a] transition-all duration-500" style={{ width: `${Math.max(6, (i / questions.length) * 100)}%` }} />
+        </div>
+        <span className="display flex items-center gap-1 rounded-full bg-white px-4 py-2 text-xl font-extrabold shadow"><Pic e="⭐" size={28} />{score}</span>
+      </div>
+      <Round key={`${round}-${i}`} q={q} n={i} next={next} />
+    </div>
+  );
+}
+
+function Round({ q, n, next }: { q: Question; n: number; next: (firstTry: boolean) => void }) {
+  const [state, setState] = useState<"play" | "no" | "yes">("play");
+  const [hint, setHint] = useState<string | null>(null);
+  const errors = useRef(0);
+  const auto = useAutoRead();
+  const voice = useVoice();
+  const calm = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    if (auto && voice !== "none") speak(q.prompt);
+    return () => stopSpeaking();
+  }, [auto, voice, q.prompt]);
+  useEffect(() => () => clearTimeout(calm.current), []);
+
+  const miss = useCallback((h?: string) => {
+    errors.current++;
+    sfx.no();
+    setState("no");
+    const text = h ?? RETRY[errors.current % RETRY.length];
+    setHint(text);
+    if (voice !== "none") speak(text);
+    clearTimeout(calm.current);
+    calm.current = setTimeout(() => setState((s) => (s === "no" ? "play" : s)), 900);
+  }, [voice]);
+
+  const done = useCallback(() => {
+    clearTimeout(calm.current);
+    setState("yes");
+    sfx.yes();
+    setHint(null);
+    calm.current = setTimeout(() => next(errors.current === 0), 1350);
+  }, [next]);
+
+  const locked = state === "yes";
+  const mood: Mood = state === "yes" ? "happy" : state === "no" ? "think" : "idle";
+  const say = state === "yes" ? CHEERS[n % CHEERS.length] : hint;
+  const p = { miss, done, locked };
+
+  return (
+    <div className="card pop space-y-6 !p-5 sm:!p-7">
+      <div className="flex items-center gap-3">
+        <h2 className="flex-1 text-xl font-extrabold leading-snug sm:text-2xl"><Rich>{q.prompt}</Rich></h2>
+        <Speaker text={q.prompt} />
+      </div>
+      {q.kind === "choice" && <Choice q={q} {...p} />}
+      {q.kind === "memory" && <Memory q={q} {...p} />}
+      {q.kind === "order" && <Order q={q} {...p} />}
+      {q.kind === "match" && <Match q={q} {...p} />}
+      {q.kind === "pairs" && <Pairs q={q} {...p} />}
+      {q.kind === "feed" && <Feed q={q} {...p} />}
+      {q.kind === "jump" && <Jump q={q} {...p} />}
+      {q.kind === "spell" && <Spell q={q} {...p} />}
+      {q.kind === "trace" && <Trace q={q} {...p} />}
+      {q.kind === "sort" && <Sort q={q} {...p} />}
+      {q.kind === "pay" && <Pay q={q} {...p} />}
+      {q.kind === "clock" && <Clock q={q} {...p} />}
+      {q.kind === "echo" && <Echo q={q} {...p} />}
+      {q.kind === "mix" && <Mix q={q} {...p} />}
+      {q.kind === "move" && <Move q={q} {...p} />}
+      <div className="flex min-h-[92px] items-end gap-3" aria-live="polite">
+        <Mascot mood={mood} size={78} className={state === "yes" ? "hop" : ""} />
+        {say && <p className={`pop mb-4 rounded-2xl rounded-bl-sm px-5 py-3 text-lg font-extrabold ${state === "yes" ? "bg-[#e6fbf1] text-[#14794d]" : "bg-[#fff1d6] text-[#8a5600]"}`}><Rich>{say}</Rich></p>}
+      </div>
+    </div>
+  );
+}
+
+function Result({ score, total, back, again }: { score: number; total: number; back: string; again: () => void }) {
+  const ratio = score / total;
+  const stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1;
+  const text = stars === 3 ? "Чи жинхэнэ баатар!" : stars === 2 ? "Маш сайн!" : "Сайн оролдлоо! Дахиад тоглоё.";
+  useEffect(() => {
+    const ts = Array.from({ length: stars }, (_, k) => setTimeout(() => sfx.star(k), 300 + k * 400));
+    if (stars > 1) ts.push(setTimeout(() => void confetti({ particleCount: 60 * stars, spread: 80, origin: { y: 0.55 }, disableForReducedMotion: true }), 350 + stars * 400));
+    speak(text);
+    return () => { ts.forEach(clearTimeout); stopSpeaking(); };
+  }, [stars, text]);
+  return (
+    <div className="card pop mx-auto max-w-xl space-y-6 text-center">
+      <div className="flex items-end justify-center gap-2">
+        {[0, 1, 2].map((k) => <span key={k} className="pop" style={{ animationDelay: `${0.3 + k * 0.4}s` }}><Pic e="⭐" size={k === 1 ? 116 : 84} className={k < stars ? "" : "opacity-25 grayscale"} /></span>)}
+      </div>
+      <Mascot mood="happy" size={150} className="mx-auto" />
+      <h2 className="text-2xl font-extrabold sm:text-3xl">{text}</h2>
+      <div className="flex flex-wrap justify-center gap-4">
+        <button className="btn btn-sun text-xl" onClick={again}>Дахин тоглох</button>
+        <Link className="btn btn-grass text-xl" href={back}>Цааш явъя</Link>
+      </div>
+    </div>
+  );
+}
