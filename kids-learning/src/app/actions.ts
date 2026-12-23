@@ -4,14 +4,21 @@ import { after } from "next/server";
 import { aiReady } from "@/lib/ai";
 import { cleanAnswers, summarize } from "@/lib/mood";
 import { analyzeMood } from "@/lib/mood-analysis";
+import { deviceKids, familyCodeOk, forgetDevice, trustDevice } from "@/lib/family";
 import { createHmac, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createClient, createServiceClient, getMe } from "@/lib/supabase/server";
+import { createClient, createServiceClient, getMe, supabaseReady } from "@/lib/supabase/server";
+
+const NOT_READY = "Сайтын тохиргоо дутуу байна.";
+
+/** Only paths inside this site may be opened after sign-in. */
+const safeNext = (v: unknown) => (typeof v === "string" && /^\/[a-z][\w/-]*$/i.test(v) ? v : null);
 
 const homeFor = (role: string | undefined) => (role === "admin" ? "/admin" : role === "child" ? "/kid" : "/parent");
 
 export async function signIn(_: unknown, form: FormData) {
+  if (!supabaseReady()) return { error: NOT_READY };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
     email: String(form.get("email")),
@@ -19,21 +26,30 @@ export async function signIn(_: unknown, form: FormData) {
   });
   if (error) return { error: "Имэйл эсвэл нууц үг буруу байна." };
   const { data: p } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
-  redirect(homeFor(p?.role));
+  if (p?.role === "parent" || p?.role === "admin") await trustDevice(data.user.id);
+  redirect(safeNext(form.get("next")) ?? homeFor(p?.role));
 }
 
 export async function signUp(_: unknown, form: FormData) {
-  const supabase = await createClient();
+  if (!supabaseReady()) return { error: NOT_READY };
+  if (!familyCodeOk(String(form.get("code") ?? ""))) return { error: "Гэр бүлийн код буруу байна." };
+  const email = String(form.get("email")).trim().toLowerCase();
   const password = String(form.get("password"));
   if (password.length < 8) return { error: "Нууц үг 8-аас дээш тэмдэгттэй байх ёстой." };
-  const { data, error } = await supabase.auth.signUp({
-    email: String(form.get("email")),
-    password,
-    options: { data: { display_name: String(form.get("name") || "") } },
+  // Accounts are made here, on the server, so public sign-up stays switched off in Supabase.
+  const admin = createServiceClient();
+  const { data, error } = await admin.auth.admin.createUser({
+    email, password, email_confirm: true,
+    user_metadata: { display_name: String(form.get("name") || "").slice(0, 60) },
   });
-  if (error) return { error: error.message };
-  if (!data.session) return { ok: "Имэйлээ шалгаж бүртгэлээ баталгаажуулна уу." };
-  redirect("/parent");
+  if (error || !data.user) return { error: error?.code === "email_exists" ? "Энэ имэйл бүртгэлтэй байна. Нэвтэрнэ үү." : "Бүртгэж чадсангүй. Имэйл, нууц үгээ шалгана уу." };
+  const owner = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const isOwner = Boolean(owner) && owner === email;
+  if (isOwner) await admin.from("profiles").update({ role: "admin" }).eq("id", data.user.id);
+  const { error: inErr } = await (await createClient()).auth.signInWithPassword({ email, password });
+  if (inErr) return { error: "Бүртгэл үүслээ. Одоо нэвтэрнэ үү." };
+  await trustDevice(data.user.id);
+  redirect(homeFor(isOwner ? "admin" : "parent"));
 }
 
 /** Password for a child account, derived on the server so nobody has to remember one. */
@@ -41,18 +57,11 @@ function kidPassword(childId: string) {
   return "kid-" + createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!).update(childId).digest("hex").slice(0, 32);
 }
 
-/** Children shown on the "who is playing?" screen. */
-export async function listKids() {
-  const { data } = await createServiceClient()
-    .from("profiles").select("id, display_name, avatar, grade").eq("role", "child").order("created_at");
-  return data ?? [];
-}
-
-/** A child taps their picture and goes straight in (no name or PIN). */
+/** A child taps their picture and goes straight in, but only on a device where their parent has signed in. */
 export async function kidEnter(childId: string) {
+  const kids = await deviceKids();
+  if (!kids?.some((k) => k.id === childId)) redirect("/kid-login");
   const admin = createServiceClient();
-  const { data: kid } = await admin.from("profiles").select("id").eq("id", childId).eq("role", "child").single();
-  if (!kid) return;
   const { data: au } = await admin.auth.admin.getUserById(childId);
   const email = au.user?.email;
   if (!email) return;
@@ -71,6 +80,15 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/");
+}
+
+/** A signed-in parent allows or stops children entering on this device. */
+export async function setDeviceTrust(on: boolean) {
+  const { user, profile } = await getMe();
+  if (!user || !profile || (profile.role !== "parent" && profile.role !== "admin")) return;
+  if (on) await trustDevice(user.id);
+  else await forgetDevice();
+  revalidatePath("/parent");
 }
 
 /** Parent creates a child profile: name, grade and picture only. */

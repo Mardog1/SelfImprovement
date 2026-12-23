@@ -10,6 +10,8 @@ const rubik = Rubik({ variable: "--font-display", subsets: ["latin", "cyrillic",
 export const metadata: Metadata = {
   title: "Тоглоод сурцгаая",
   description: "1–2-р ангийн хүүхдэд зориулсан тоглоомон сургалт",
+  // A family site: keep it out of search engines.
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

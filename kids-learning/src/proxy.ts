@@ -3,6 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Refreshes the Supabase session cookie and sends signed-out visitors to login.
 export async function proxy(request: NextRequest) {
+  // No database settings: nobody can be checked, so nothing opens.
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return new NextResponse("Сайт хараахан бэлэн болоогүй байна.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,10 +26,11 @@ export async function proxy(request: NextRequest) {
   );
   const { data: { user } } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  const isProtected = ["/kid", "/parent", "/admin"].some((p) => path === p || path.startsWith(p + "/"));
+  const isProtected = ["/kid", "/parent", "/admin", "/margad"].some((p) => path === p || path.startsWith(p + "/"));
   if (!user && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = path === "/kid" || path.startsWith("/kid/") ? "/kid-login" : "/login";
+    url.search = path === "/margad" || path.startsWith("/margad/") ? `?next=${encodeURIComponent(path)}` : "";
     return NextResponse.redirect(url);
   }
   return response;

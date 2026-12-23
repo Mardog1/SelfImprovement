@@ -1,6 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+/** False when the site has no database settings yet: then nobody is signed in and nothing opens. */
+export const supabaseReady = () =>
+  Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -50,4 +55,15 @@ export async function getMe() {
   if (!user) return { supabase, user: null, profile: null };
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single<Profile>();
   return { supabase, user, profile };
+}
+
+/**
+ * For the owner-only part of the site (/margad). Call it in the layout and again in
+ * every server action and route handler there: a layout check does not protect those.
+ */
+export async function requireAdmin(): Promise<Profile> {
+  const { profile } = await getMe();
+  if (!profile) redirect("/login?next=/margad");
+  if (profile.role !== "admin") redirect(profile.role === "child" ? "/kid" : "/parent");
+  return profile;
 }

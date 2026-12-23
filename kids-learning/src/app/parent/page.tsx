@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getMe, type Profile } from "@/lib/supabase/server";
 import AddChild from "@/components/AddChild";
+import DeviceCard from "@/components/DeviceCard";
 import { Pic } from "@/components/Rich";
 import VoiceCheck from "@/components/VoiceCheck";
 
@@ -35,6 +36,7 @@ export default async function ParentHome() {
         })}
       </div>
       <AddChild />
+      <DeviceCard />
       <VoiceCheck />
     </div>
   );
