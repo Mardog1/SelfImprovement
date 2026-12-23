@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PLACEMENT } from "@/lib/questions";
 import { SKILLS, skillById } from "@/lib/skills";
-import { MASTERY_PCT, savePlacement, scoreBySkill, xpFrom } from "@/lib/progress";
+import { MASTERY_PCT, scoreBySkill, xpFrom } from "@/lib/progress";
+import { choiceOrder } from "@/lib/shuffle";
+import { PLACEMENT_KEY, save } from "@/lib/store";
 
 const SKIP = -1;
 
@@ -32,7 +34,7 @@ export default function Placement() {
 
   function next() {
     if (i < PLACEMENT.length - 1) return setI(i + 1);
-    savePlacement({ takenAt: new Date().toISOString(), answers, seconds });
+    save(PLACEMENT_KEY, { takenAt: new Date().toISOString(), answers, seconds });
     setDone(true);
   }
 
@@ -103,10 +105,10 @@ export default function Placement() {
         </p>
         <h2 className="text-xl font-bold">{q.text}</h2>
         <div className="flex flex-col gap-2">
-          {q.choices.map((c, idx) => (
+          {choiceOrder(q.id, q.choices.length).map((idx, pos) => (
             <button key={idx} className="choice" aria-pressed={chosen === idx} onClick={() => pick(idx)}>
-              <span className="mr-2 font-extrabold">{"ABCD"[idx]}.</span>
-              {c}
+              <span className="mr-2 font-extrabold">{"ABCD"[pos]}.</span>
+              {q.choices[idx]}
             </button>
           ))}
           <button className="choice text-[#5b5a55]" aria-pressed={chosen === SKIP} onClick={() => pick(SKIP)}>

@@ -1,48 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import { SkillTree } from "@/components/SkillTree";
 import { PLACEMENT } from "@/lib/questions";
-import { SKILLS } from "@/lib/skills";
+import { SKILLS, skillById } from "@/lib/skills";
 import {
-  clearPlacement,
+  dayKey,
+  lessonXp,
   levelFromXp,
-  loadPlacement,
+  MASTERY_PCT,
+  nextUnit,
   nodeStates,
   scoreBySkill,
   startingSkill,
+  streak,
   xpFrom,
 } from "@/lib/progress";
-
-// localStorage is read once on the client; the server renders the empty state.
-const subscribe = (cb: () => void) => {
-  window.addEventListener("storage", cb);
-  return () => window.removeEventListener("storage", cb);
-};
-let cache: { raw: string | null; val: ReturnType<typeof loadPlacement> } = { raw: null, val: null };
-const snapshot = () => {
-  const raw = localStorage.getItem("itl.placement.v1");
-  if (raw !== cache.raw) cache = { raw, val: loadPlacement() };
-  return cache.val;
-};
+import { clear, PLACEMENT_KEY, useLessons, usePlacement } from "@/lib/store";
 
 export default function Home() {
-  const result = useSyncExternalStore(subscribe, snapshot, () => null);
+  const result = usePlacement();
+  const lessons = useLessons();
   const scores = result ? scoreBySkill(result.answers) : null;
-  const states = nodeStates(scores);
+  const states = nodeStates(scores, lessons);
   const start = result ? startingSkill(states) : null;
-  const xp = result ? xpFrom(result.answers) : 0;
-  const lvl = levelFromXp(xp);
+  const next = nextUnit(states, lessons);
+  const doneToday = Object.values(lessons).some((d) => d.date === dayKey());
+  const xp = (result ? xpFrom(result.answers) : 0) + lessonXp(lessons);
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-3 text-white">
         <h1 className="text-xl font-extrabold">IT ур чадварын мод</h1>
         <div className="flex items-center gap-4 text-sm">
-          <span className="rounded-lg bg-board px-2 py-1 font-extrabold text-ink">Түвшин {lvl.level}</span>
+          <span className="rounded-lg bg-board px-2 py-1 font-extrabold text-ink">Түвшин {levelFromXp(xp).level}</span>
           <span>{xp} XP</span>
-          <span className="hidden sm:inline">🔥 Streak: удахгүй</span>
+          <span>🔥 {streak(lessons)} өдөр</span>
         </div>
       </header>
 
@@ -50,8 +43,9 @@ export default function Home() {
         <section className="panel flex flex-col gap-3">
           <h2 className="text-2xl font-extrabold">Эхлээд түвшингээ тогтооё</h2>
           <p>
-            {SKILLS.length} сэдвээс {PLACEMENT.length} асуулт, ойролцоогоор 30 минут. Асуултууд нь CompTIA, AWS, CNCF, Python Institute-ийн гэрчилгээний шалгалтын
-            хэлбэрээр шинээр зохиогдсон. Мэдэхгүй асуултаа &quot;Мэдэхгүй&quot; гэж алгасаж болно, тэгвэл үр дүн илүү үнэн гарна.
+            {SKILLS.length} сэдвээс {PLACEMENT.length} асуулт, ойролцоогоор 30 минут. Асуултууд нь CompTIA, AWS, CNCF, Python
+            Institute-ийн гэрчилгээний шалгалтын хэлбэрээр шинээр зохиогдсон. Мэдэхгүй асуултаа &quot;Мэдэхгүй&quot; гэж
+            алгасаж болно, тэгвэл үр дүн илүү үнэн гарна.
           </p>
           <div>
             <Link href="/placement" className="btn">
@@ -60,30 +54,42 @@ export default function Home() {
           </div>
         </section>
       ) : (
-        <section className="panel flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-extrabold">
-              {start ? `Чиний эхлэх цэг: ${start.name}` : "Бүх сэдвийг эзэмшжээ!"}
-            </h2>
-            <p className="text-sm">
-              {start ? `Зорилтот шалгалт: ${start.exam}. Өдөр бүрийн 1 цагийн хичээл дараагийн алхамд нэмэгдэнэ.` : "Бүтэн mock шалгалтууд дараагийн алхамд нэмэгдэнэ."}
-            </p>
+        <section className="panel flex flex-col gap-3">
+          <p className="text-sm font-bold text-[#5b5a55]">
+            {doneToday ? "Өнөөдрийн хичээл дууссан ✓ Хүсвэл дараагийнхыг үзэж болно" : "Өнөөдрийн 1 цаг"}
+          </p>
+          {next ? (
+            <>
+              <h2 className="text-2xl font-extrabold">{next.title}</h2>
+              <p>
+                {skillById(next.skill).name} · {next.goal}
+              </p>
+            </>
+          ) : (
+            <h2 className="text-xl font-extrabold">Бэлэн хичээлүүд дууслаа. Шинэ хичээл удахгүй нэмэгдэнэ.</h2>
+          )}
+          <div className="flex flex-wrap gap-3">
+            {next && (
+              <Link href={`/lesson/${next.id}`} className="btn">
+                Хичээл эхлэх →
+              </Link>
+            )}
+            <Link href="/path" className="btn-light">
+              Бүх хичээл
+            </Link>
+            <button
+              className="px-2 text-sm underline"
+              onClick={() => clear(PLACEMENT_KEY)}
+            >
+              Түвшин тогтоох тестийг дахин өгөх
+            </button>
           </div>
-          <button
-            className="btn-light text-sm"
-            onClick={() => {
-              clearPlacement();
-              window.dispatchEvent(new StorageEvent("storage"));
-            }}
-          >
-            Тестийг дахин өгөх
-          </button>
         </section>
       )}
 
       <SkillTree states={states} scores={scores} start={start?.id ?? null} />
       <p className="text-center text-sm text-[#5b5a55]">
-        Сэдвийн тестээс {80}%-аас дээш авбал тэр зангилаа эзэмшигдэж, дараагийнх нь нээгдэнэ.
+        Түвшин тогтоох тестээс {MASTERY_PCT}%-аас дээш авах эсвэл бүх хичээлийг нь давбал сэдэв эзэмшигдэж, дараагийнх нь нээгдэнэ.
       </p>
     </main>
   );

@@ -11,3 +11,9 @@ Next.js 16 + Tailwind 4. Supabase (migrations in supabase/migrations) and Claude
 - 40 original questions in cert-exam style across 8 skill-tree topics (incl. Containers & DevOps before Cloud) (src/lib/questions.ts)
 - Score per topic; >= 80% marks a node mastered and unlocks its children (src/lib/progress.ts)
 - Result stored in the browser for now; Supabase table it_placement_results is ready for when the project is connected.
+
+## Step 2 (done): daily 1-hour lesson
+- 8 topics x 6 units (src/lib/curriculum.ts); units without a `lesson` show as "Бэлтгэгдэж байна"
+- A session is read 15 min, hands-on 30 min, quiz 15 min; 75% passes. The timer is a guide and never locks anything.
+- Streak, XP and the session in progress are stored in the browser (src/lib/store.ts)
+- Answer choices are shown in a shuffled, stable order (src/lib/shuffle.ts)

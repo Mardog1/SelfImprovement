@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SKILLS, skillById, type SkillId } from "@/lib/skills";
 import type { NodeState, SkillScore } from "@/lib/progress";
 
@@ -55,8 +56,9 @@ export function SkillTree({
               className="absolute w-[30%] max-w-[190px] -translate-x-1/2 -translate-y-1/2"
               style={{ left: `${s.x}%`, top: `${s.y}%` }}
             >
-              <div
-                className={`relative rounded-xl border-[3px] border-ink px-1 py-2 text-center shadow sm:px-3-[4px_4px_0_#17181c] ${FILL[st]} ${
+              <Link
+                href={`/path#${s.id}`}
+                className={`relative block rounded-xl border-[3px] border-ink px-1 py-2 text-center shadow sm:px-3-[4px_4px_0_#17181c] ${FILL[st]} ${
                   start === s.id ? "ring-4 ring-blue ring-offset-2 ring-offset-board" : ""
                 }`}
               >
@@ -74,7 +76,7 @@ export function SkillTree({
                   {BADGE[st]}
                   {sc ? ` · ${sc.pct}%` : ""}
                 </p>
-              </div>
+              </Link>
             </li>
           );
         })}

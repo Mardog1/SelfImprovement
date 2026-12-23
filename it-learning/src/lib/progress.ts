@@ -1,5 +1,6 @@
 import { PLACEMENT } from "./questions";
 import { SKILLS, type SkillId } from "./skills";
+import { UNITS, unitsOf, type Unit } from "./curriculum";
 
 export type PlacementResult = {
   takenAt: string;
@@ -11,7 +12,6 @@ export type SkillScore = { correct: number; total: number; pct: number };
 export type NodeState = "mastered" | "open" | "locked";
 
 export const MASTERY_PCT = 80;
-const KEY = "itl.placement.v1";
 
 export function scoreBySkill(answers: Record<string, number>) {
   const out = {} as Record<SkillId, SkillScore>;
@@ -38,12 +38,40 @@ export function levelFromXp(xp: number) {
   return { level: Math.floor(xp / 100) + 1, into: xp % 100, need: 100 };
 }
 
-export function nodeStates(scores: Record<SkillId, SkillScore> | null) {
+// ── Daily lessons ──
+export type UnitDone = { date: string; correct: number; total: number };
+export type Lessons = Record<string, UnitDone>; // unit id -> first pass
+export const QUIZ_PASS_PCT = 75;
+const UNIT_XP = 50;
+
+export const lessonXp = (l: Lessons) =>
+  Object.values(l).reduce((xp, d) => xp + UNIT_XP + d.correct * 10, 0);
+
+// Local calendar day, not UTC: a lesson at 07:00 in Ulaanbaatar counts for that day.
+export function dayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Days in a row up to today. A streak stays alive until the end of the next day.
+export function streak(l: Lessons, now = new Date()) {
+  const days = new Set(Object.values(l).map((d) => d.date));
+  const cur = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (!days.has(dayKey(cur))) cur.setDate(cur.getDate() - 1);
+  let n = 0;
+  while (days.has(dayKey(cur))) {
+    n++;
+    cur.setDate(cur.getDate() - 1);
+  }
+  return n;
+}
+
+// A node is mastered by the placement test or by passing all of its units.
+export function nodeStates(scores: Record<SkillId, SkillScore> | null, lessons: Lessons = {}) {
+  const mastered = (id: SkillId) =>
+    (scores ? scores[id].pct >= MASTERY_PCT : false) || unitsOf(id).every((x) => lessons[x.id]);
   const states = {} as Record<SkillId, NodeState>;
   for (const s of SKILLS) {
-    const mastered = scores ? scores[s.id].pct >= MASTERY_PCT : false;
-    const reqsMet = s.requires.every((r) => (scores ? scores[r].pct >= MASTERY_PCT : false));
-    states[s.id] = mastered ? "mastered" : reqsMet ? "open" : "locked";
+    states[s.id] = mastered(s.id) ? "mastered" : s.requires.every(mastered) ? "open" : "locked";
   }
   return states;
 }
@@ -53,20 +81,12 @@ export function startingSkill(states: Record<SkillId, NodeState>) {
   return SKILLS.find((s) => states[s.id] === "open") ?? null;
 }
 
-export function loadPlacement(): PlacementResult | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as PlacementResult) : null;
-  } catch {
-    return null;
+// Next written lesson in an open topic, in tree order.
+export function nextUnit(states: Record<SkillId, NodeState>, lessons: Lessons): Unit | null {
+  for (const s of SKILLS) {
+    if (states[s.id] !== "open") continue;
+    const next = UNITS.find((x) => x.skill === s.id && !lessons[x.id]);
+    if (next?.lesson) return next;
   }
-}
-
-export function savePlacement(r: PlacementResult) {
-  localStorage.setItem(KEY, JSON.stringify(r));
-}
-
-export function clearPlacement() {
-  localStorage.removeItem(KEY);
+  return null;
 }
