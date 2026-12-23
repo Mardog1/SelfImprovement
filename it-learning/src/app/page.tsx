@@ -7,6 +7,7 @@ import { PLACEMENT } from "@/lib/questions";
 import { SKILLS, skillById } from "@/lib/skills";
 import {
   dayKey,
+  LAB_XP,
   lessonXp,
   levelFromXp,
   MASTERY_PCT,
@@ -17,18 +18,19 @@ import {
   streak,
   xpFrom,
 } from "@/lib/progress";
-import { clear, PLACEMENT_KEY, useLessons, usePlacement } from "@/lib/store";
+import { clear, PLACEMENT_KEY, useLabs, useLessons, usePlacement } from "@/lib/store";
 
 export default function Home() {
   const result = usePlacement();
   const lessons = useLessons();
+  const labs = useLabs();
   const analysis = useAnalyze();
   const scores = result ? scoreBySkill(result.answers) : null;
   const states = nodeStates(scores, lessons);
   const start = result ? startingSkill(states) : null;
   const next = nextUnit(states, lessons);
   const doneToday = Object.values(lessons).some((d) => d.date === dayKey());
-  const xp = (result ? xpFrom(result.answers) : 0) + lessonXp(lessons);
+  const xp = (result ? xpFrom(result.answers) : 0) + lessonXp(lessons) + Object.keys(labs).length * LAB_XP;
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 p-4 sm:p-6">
@@ -78,6 +80,9 @@ export default function Home() {
             )}
             <Link href="/path" className="btn-light">
               Бүх хичээл
+            </Link>
+            <Link href="/labs" className="btn-light">
+              Lab
             </Link>
             <button
               className="px-2 text-sm underline"

@@ -1,7 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { aiJson, aiText, openGate, type AiResult } from "@/lib/ai";
+import { aiJson, aiText, type AiResult } from "@/lib/ai";
+import { openGate } from "@/lib/gate";
+import { labById } from "@/lib/labs";
 import { AnalysisSchema, MAX_MISSES, MissSchema, type Analysis } from "@/lib/analysis-schema";
 import { unitById, unitsOf, type Lesson } from "@/lib/curriculum";
 import { LessonSchema, QuizSchema, type QuizItem } from "@/lib/lesson-schema";
@@ -142,5 +144,19 @@ ${a.text}
 ${text.data.join("\n\n")}
 </lesson>`,
     chat.data,
+  );
+}
+
+/** A nudge for one lab task. It never gives the full command. */
+export async function labHint(labId: string, taskIndex: number): Promise<AiResult<string>> {
+  const lab = labById(String(labId));
+  const task = lab?.tasks[taskIndex];
+  if (!lab || !task) return BAD;
+  return aiText(
+    `${TEACHER}
+
+Суралцагч Linux терминал дээр lab хийж байгаад гацсан. 2-3 өгүүлбэр зөвлөгөө өг.
+Аль командыг судлахыг, ямар сонголт (option) хэрэгтэйг хэлж болно. Бүтэн бэлэн командыг бүү бич.`,
+    [{ role: "user", content: `Lab: ${lab.title}\nДаалгавар: ${task.text}\nӨмнө нь өгсөн зөвлөгөө: ${task.hint}` }],
   );
 }

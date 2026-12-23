@@ -10,6 +10,7 @@ export const LESSONS_KEY = "itl.lessons.v1";
 export const GENERATED_KEY = "itl.generated.v1"; // lessons AI wrote, by unit id
 export const ANALYSIS_KEY = "itl.analysis.v1";
 export const MISSES_KEY = "itl.misses.v1";
+export const LABS_KEY = "itl.labs.v1"; // lab id -> day it was finished
 const CHANGED = "itl:changed";
 
 export function load<T>(key: string): T | null {
@@ -57,3 +58,4 @@ export const useGenerated = () => useStored<Record<string, Lesson>>(GENERATED_KE
 export type SavedAnalysis = Analysis & { basis: string };
 export const useAnalysis = () => useStored<SavedAnalysis>(ANALYSIS_KEY);
 export const useMisses = () => useStored<Miss[]>(MISSES_KEY) ?? [];
+export const useLabs = () => useStored<Record<string, string>>(LABS_KEY) ?? {};

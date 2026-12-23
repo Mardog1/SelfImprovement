@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Lesson, Unit } from "@/lib/curriculum";
 import { dayKey, QUIZ_PASS_PCT, type Lessons } from "@/lib/progress";
 import { choiceOrder } from "@/lib/shuffle";
+import { labForUnit } from "@/lib/labs";
 import { skillById } from "@/lib/skills";
 import { MAX_MISSES, type Miss } from "@/lib/analysis-schema";
 import { LESSONS_KEY, load, MISSES_KEY, save } from "@/lib/store";
@@ -50,6 +51,7 @@ export function LessonSession({
     };
   }, [draftKey]);
 
+  const lab = labForUnit(unit.id);
   if (!draft) return <main className="flex-1" />;
 
   function update(d: Draft) {
@@ -125,6 +127,11 @@ export function LessonSession({
 
         {draft.phase === 1 && (
           <>
+            {lab && (
+              <Link href={`/lab/${lab.id}`} target="_blank" className="board rounded-xl border-[3px] border-ink p-4">
+                <span className="rounded-lg bg-white px-2 py-1 font-extrabold">Lab: {lab.title} · жинхэнэ терминал дээр →</span>
+              </Link>
+            )}
             {lesson.practice.map((p, i) => (
               <label key={p} className="flex cursor-pointer gap-3 rounded-xl border-[3px] border-ink p-4">
                 <input

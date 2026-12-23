@@ -43,6 +43,7 @@ export type UnitDone = { date: string; correct: number; total: number };
 export type Lessons = Record<string, UnitDone>; // unit id -> first pass
 export const QUIZ_PASS_PCT = 75;
 const UNIT_XP = 50;
+export const LAB_XP = 40;
 
 export const lessonXp = (l: Lessons) =>
   Object.values(l).reduce((xp, d) => xp + UNIT_XP + d.correct * 10, 0);

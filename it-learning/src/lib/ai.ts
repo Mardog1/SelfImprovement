@@ -1,43 +1,15 @@
 import "server-only";
-import { createHash, timingSafeEqual } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { cookies } from "next/headers";
 import type { z } from "zod";
+import { ownerOnly } from "./gate";
 
 export type AiResult<T> = { data: T } | { error: string; locked?: true };
 
 // The only place that knows which provider and model answer. Change AI_MODEL to try another Claude model.
 const MODEL = process.env.AI_MODEL || "claude-sonnet-5-6";
-const COOKIE = "itl_ai";
-const MIN_PASSCODE = 12;
-
-const digest = (s: string) => createHash("sha256").update(`itl:${s}`).digest("hex");
-const same = (a: string, b: string) => timingSafeEqual(Buffer.from(digest(a)), Buffer.from(digest(b)));
-
-// The deployed site is public, and every AI call costs the owner money. Outside
-// `npm run dev`, AI therefore works only for a browser that entered AI_PASSCODE.
-async function gate(): Promise<{ error: string; locked?: true } | null> {
-  if (!process.env.ANTHROPIC_API_KEY) return { error: "AI түлхүүр (ANTHROPIC_API_KEY) тохируулаагүй байна." };
-  if (process.env.NODE_ENV === "development") return null;
-  const pass = process.env.AI_PASSCODE ?? "";
-  if (pass.length < MIN_PASSCODE)
-    return { error: `AI унтраалттай: AI_PASSCODE-г ${MIN_PASSCODE}-оос дээш тэмдэгтээр тохируулна уу.` };
-  const got = (await cookies()).get(COOKIE)?.value ?? "";
-  return same(got, digest(pass)) ? null : { error: "AI ашиглахын тулд нэвтрэх үгээ оруулна уу.", locked: true };
-}
-
-export async function openGate(input: string): Promise<boolean> {
-  const pass = process.env.AI_PASSCODE ?? "";
-  if (pass.length < MIN_PASSCODE || !same(input, pass)) return false;
-  (await cookies()).set(COOKIE, digest(pass), {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: Boolean(process.env.VERCEL),
-    maxAge: 60 * 60 * 24 * 90,
-  });
-  return true;
-}
+const gate = async () =>
+  process.env.ANTHROPIC_API_KEY ? ownerOnly() : { error: "AI түлхүүр (ANTHROPIC_API_KEY) тохируулаагүй байна." };
 
 function explain(e: unknown): { error: string } {
   if (e instanceof Anthropic.AuthenticationError) return { error: "AI түлхүүр буруу эсвэл хүчингүй байна." };
