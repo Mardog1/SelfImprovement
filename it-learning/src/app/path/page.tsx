@@ -29,7 +29,7 @@ export default function Path() {
           <ol className="flex flex-col gap-2">
             {unitsOf(s.id).map((x, i) => {
               const done = lessons[x.id];
-              const canOpen = x.lesson && states[s.id] !== "locked";
+              const canOpen = states[s.id] !== "locked";
               const body = (
                 <>
                   <span className="font-bold">
@@ -37,7 +37,7 @@ export default function Path() {
                   </span>
                   <span className="block text-sm opacity-80">
                     {x.goal}
-                    {done ? ` · ${done.correct}/${done.total}` : x.lesson ? "" : " · Бэлтгэгдэж байна"}
+                    {done ? ` · ${done.correct}/${done.total}` : x.lesson ? "" : " · AI бичнэ"}
                   </span>
                 </>
               );

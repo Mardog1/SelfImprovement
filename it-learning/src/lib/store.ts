@@ -1,10 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Lesson } from "./curriculum";
 import type { Lessons, PlacementResult } from "./progress";
 
 export const PLACEMENT_KEY = "itl.placement.v1";
 export const LESSONS_KEY = "itl.lessons.v1";
+export const GENERATED_KEY = "itl.generated.v1"; // lessons AI wrote, by unit id
 const CHANGED = "itl:changed";
 
 export function load<T>(key: string): T | null {
@@ -48,3 +50,4 @@ function useStored<T>(key: string): T | null {
 
 export const usePlacement = () => useStored<PlacementResult>(PLACEMENT_KEY);
 export const useLessons = () => useStored<Lessons>(LESSONS_KEY) ?? {};
+export const useGenerated = () => useStored<Record<string, Lesson>>(GENERATED_KEY) ?? {};

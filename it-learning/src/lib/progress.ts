@@ -81,12 +81,12 @@ export function startingSkill(states: Record<SkillId, NodeState>) {
   return SKILLS.find((s) => states[s.id] === "open") ?? null;
 }
 
-// Next written lesson in an open topic, in tree order.
+// Next lesson in an open topic, in tree order.
 export function nextUnit(states: Record<SkillId, NodeState>, lessons: Lessons): Unit | null {
   for (const s of SKILLS) {
     if (states[s.id] !== "open") continue;
     const next = UNITS.find((x) => x.skill === s.id && !lessons[x.id]);
-    if (next?.lesson) return next;
+    if (next) return next;
   }
   return null;
 }

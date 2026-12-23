@@ -7,6 +7,9 @@ import { dayKey, QUIZ_PASS_PCT, type Lessons } from "@/lib/progress";
 import { choiceOrder } from "@/lib/shuffle";
 import { skillById } from "@/lib/skills";
 import { LESSONS_KEY, load, save } from "@/lib/store";
+import { ExtraQuiz } from "./ExtraQuiz";
+import { RichText } from "./RichText";
+import { Tutor } from "./Tutor";
 
 const PHASES = [
   { name: "Унших", minutes: 15 },
@@ -14,20 +17,9 @@ const PHASES = [
   { name: "Тест", minutes: 15 },
 ];
 
-// `code` in the lesson text
-function Text({ children }: { children: string }) {
-  return children.split("`").map((part, i) =>
-    i % 2 ? (
-      <code key={i} className="rounded bg-soft px-1.5 py-0.5 font-mono text-[0.9em]">{part}</code>
-    ) : (
-      part
-    ),
-  );
-}
-
 type Draft = { phase: number; startedAt: number; checked: number[] };
 
-export function LessonSession({ unit, lesson }: { unit: Unit; lesson: Lesson }) {
+export function LessonSession({ unit, lesson, byAi }: { unit: Unit; lesson: Lesson; byAi: boolean }) {
   const draftKey = `itl.draft.${unit.id}`;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [now, setNow] = useState(0);
@@ -98,7 +90,10 @@ export function LessonSession({ unit, lesson }: { unit: Unit; lesson: Lesson }) 
 
       <section className="panel flex flex-col gap-4">
         <div>
-          <p className="text-sm text-[#5b5a55]">{skillById(unit.skill).name}</p>
+          <p className="text-sm text-[#5b5a55]">
+            {skillById(unit.skill).name}
+            {byAi && " · AI бичсэн, алдаатай байж болно"}
+          </p>
           <h1 className="text-2xl font-extrabold">{unit.title}</h1>
           <p>Зорилго: {unit.goal}</p>
         </div>
@@ -106,7 +101,7 @@ export function LessonSession({ unit, lesson }: { unit: Unit; lesson: Lesson }) 
         {draft.phase === 0 && (
           <>
             {lesson.read.map((p) => (
-              <p key={p} className="text-lg leading-relaxed"><Text>{p}</Text></p>
+              <p key={p} className="text-lg leading-relaxed"><RichText>{p}</RichText></p>
             ))}
             <button className="btn self-end" onClick={() => goTo(1)}>Дасгал руу →</button>
           </>
@@ -127,7 +122,7 @@ export function LessonSession({ unit, lesson }: { unit: Unit; lesson: Lesson }) 
                     })
                   }
                 />
-                <span><Text>{p}</Text></span>
+                <span><RichText>{p}</RichText></span>
               </label>
             ))}
             <div className="flex justify-between gap-3">
@@ -141,7 +136,7 @@ export function LessonSession({ unit, lesson }: { unit: Unit; lesson: Lesson }) 
           <>
             {lesson.quiz.map((q, i) => (
               <fieldset key={q.text} className="flex flex-col gap-2" disabled={graded}>
-                <legend className="mb-2 font-bold">{i + 1}. <Text>{q.text}</Text></legend>
+                <legend className="mb-2 font-bold">{i + 1}. <RichText>{q.text}</RichText></legend>
                 {choiceOrder(unit.id + i, q.choices.length).map((idx, pos) => (
                   <button
                     key={idx}
@@ -184,6 +179,11 @@ export function LessonSession({ unit, lesson }: { unit: Unit; lesson: Lesson }) 
           </>
         )}
       </section>
+
+      {graded && (
+        <ExtraQuiz unitId={unit.id} missed={lesson.quiz.filter((q, i) => answers[i] !== q.answer).map((q) => q.text)} />
+      )}
+      <Tutor unit={unit} lesson={lesson} inQuiz={draft.phase === 2 && !(graded && passed)} />
     </main>
   );
 }

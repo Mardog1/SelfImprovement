@@ -66,7 +66,7 @@ export default function Home() {
               </p>
             </>
           ) : (
-            <h2 className="text-xl font-extrabold">Бэлэн хичээлүүд дууслаа. Шинэ хичээл удахгүй нэмэгдэнэ.</h2>
+            <h2 className="text-xl font-extrabold">Бүх сэдвийг эзэмшлээ!</h2>
           )}
           <div className="flex flex-wrap gap-3">
             {next && (
