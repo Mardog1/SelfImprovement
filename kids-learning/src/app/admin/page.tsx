@@ -21,6 +21,7 @@ export default async function AdminPage() {
       <div className="flex items-center gap-4">
         <h1 className="text-3xl font-extrabold">Админ</h1>
         <Link href="/parent" className="text-sky-700">Эцэг эхийн булан</Link>
+        <Link href="/margad" className="text-sky-700">Миний IT сургалт</Link>
         <form action={signOut} className="ml-auto"><button className="rounded-lg border px-3 py-1 text-sm">Гарах</button></form>
       </div>
       <div className="grid gap-4 sm:grid-cols-4">
