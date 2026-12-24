@@ -36,11 +36,16 @@ export default async function KidHome() {
         </div>
       </section>
 
-      {/* A plain link: the game is a page of its own in public/games, with a button back to /kid. */}
+      {/* Plain links: each game is a page of its own in public/games, with a button back to /kid. */}
       <a href={`/games/robot-injener.html?p=${profile!.id}`} className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#7fd6f7] to-[#2f9fe0] p-5 text-white shadow-[0_8px_0_#1c74ad] transition active:translate-y-1">
         <Pic e="🤖" size={96} className="transition group-hover:scale-110" />
         <span className="flex-1 text-2xl font-extrabold sm:text-3xl">Робот инженер</span>
         <Pic e="🚀" size={64} className="bob" />
+      </a>
+      <a href={`/games/uhaant-naizuud.html?p=${profile!.id}`} className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#a18bff] to-[#6a48f2] p-5 text-white shadow-[0_8px_0_#4a2cc4] transition active:translate-y-1">
+        <Pic e="🧩" size={96} className="transition group-hover:scale-110" />
+        <span className="flex-1 text-2xl font-extrabold sm:text-3xl">Ухаант найзууд</span>
+        <Pic e="💡" size={64} className="bob" />
       </a>
 
       <section className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
