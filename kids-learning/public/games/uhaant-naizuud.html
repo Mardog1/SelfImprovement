@@ -30,9 +30,8 @@ h1,h2,.num{font-family:Rubik,Nunito,"Segoe UI",system-ui,sans-serif;font-weight:
 .sum{flex:none;display:flex;align-items:center;gap:5px;height:48px;padding:0 14px 0 9px;border-radius:24px;background:#fff;font-size:21px}
 .sum svg{width:28px;height:28px}
 .steps{flex:1;display:flex;gap:7px}
-.steps i{flex:1;height:16px;border-radius:8px;background:#fff}
-.steps i.on{background:var(--sun)}
-.steps i.now{background:linear-gradient(90deg,var(--sun) 35%,#fff 35%)}
+.steps i{flex:1;height:16px;border-radius:8px;background:linear-gradient(var(--sun),var(--sun)) no-repeat #fff;background-size:0 100%;transition:background-size .45s}
+.steps i.on{background-size:100% 100%}
 
 /* home: every game is a ger on the steppe */
 .yard{width:100%;max-width:900px;margin:0 auto;padding:0 12px 28px;display:flex;flex-direction:column;gap:10px}
@@ -119,7 +118,7 @@ h1,h2,.num{font-family:Rubik,Nunito,"Segoe UI",system-ui,sans-serif;font-weight:
 .pick{flex:1 1 0;max-width:min(120px,14vh);aspect-ratio:1;padding:7px;touch-action:none}
 .board{position:relative;background:#fff;border-radius:22px;padding:8px;box-shadow:0 0 0 5px #7c5cfc}
 .board .g{display:grid;position:relative}
-.board .g button{border:2px solid #fff;border-radius:18%;background:#e9e4fb}
+.board [data-a=spot]{border:2px solid #fff;border-radius:18%;background:#e9e4fb}
 .pcs{display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:center;align-items:center;width:min(100%,640px);min-height:80px}
 .pc{touch-action:none;position:relative;flex:none}
 .pc::before{content:"";position:absolute;inset:-7px}
@@ -431,12 +430,12 @@ function play(id,L){S={g:id,L,round:0,rounds:ROUNDS[id](L),miss:0};round()}
 function round(){
  const me=enter(),g=gameOf(S.g);S.tries=0;S.busy=false;S.q=null;
  S.ask=S.g==='sud'&&S.L>3?'Мөр, багана, өнгөт дөрвөлжин бүрд ижил найз байж болохгүй.':S.g==='cup'&&S.L>10?'Энэ найз аль аяганд нуугдсан бэ?':g.ask;
- app.innerHTML=`<div class="bar">${btn('map','back','Буцах')}<div class="steps" role="img" aria-label="${S.round+1} / ${S.rounds}">${range(S.rounds).map(i=>`<i class="${i<S.round?'on':i===S.round?'now':''}"></i>`).join('')}</div>${S.g==='fit'?btn('hint','bulb','Тусламж'):''}${muteBtn()}</div><div class="ask"><button class="rnd" id="say" data-a="say" aria-label="Уншиж өгөх" ${canSpeak()?'':'hidden'}>${I.talk}</button><span>${S.ask}</span></div><div id="stage"></div>`;
+ app.innerHTML=`<div class="bar">${btn('map','back','Буцах')}<div class="steps" role="img" aria-label="${S.round} / ${S.rounds}">${range(S.rounds).map(i=>`<i class="${i<S.round?'on':''}"></i>`).join('')}</div>${S.g==='fit'?btn('hint','bulb','Тусламж'):''}${muteBtn()}</div><div class="ask"><button class="rnd" id="say" data-a="say" aria-label="Уншиж өгөх" ${canSpeak()?'':'hidden'}>${I.talk}</button><span>${S.ask}</span></div><div id="stage"></div>`;
  if(!S.round&&autoRead()&&!save.mute)say(S.ask);
  PLAY[S.g](me);
 }
 async function solved(me){
- S.busy=true;snd.ok();await wait(950);if(me!==run)return;
+ S.busy=true;snd.ok();$$('.steps i')[S.round].classList.add('on');await wait(950);if(me!==run)return;
  if(++S.round<S.rounds)round();else finish();
 }
 function missed(){S.miss++;S.tries++;snd.no()}
