@@ -75,7 +75,7 @@ function Item({ item, goodLeft, practice, onAnswer }: { item: (typeof MOOD_ITEMS
     const say = (which: "left" | "right", o: typeof L, then?: () => void) => {
       if (!live) return;
       setTalking(which);
-      speak(o.text, { pitch: o.who.pitch, voice: o.who.voice, onEnd: () => { if (!live) return; setTalking(null); then?.(); } });
+      speak(o.text, { own: false, pitch: o.who.pitch, voice: o.who.voice, onEnd: () => { if (!live) return; setTalking(null); then?.(); } });
     };
     const t = setTimeout(() => say("left", L, () => say("right", R)), 350);
     return () => { live = false; clearTimeout(t); stopSpeaking(); };
@@ -83,7 +83,7 @@ function Item({ item, goodLeft, practice, onAnswer }: { item: (typeof MOOD_ITEMS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice]);
 
-  const choose = (s: "left" | "right") => { sfx.pop(); setSide(s); setTalking(null); stopSpeaking(); if (voice !== "none") setTimeout(() => speak("Их үү, бага зэрэг үү?"), 200); };
+  const choose = (s: "left" | "right") => { sfx.pop(); setSide(s); setTalking(null); stopSpeaking(); if (voice !== "none") setTimeout(() => speak("Их үү, бага зэрэг үү?", { own: false }), 200); };
   const finish = (lot: boolean) => {
     sfx.tap();
     const good = (side === "left" ? L : R).good;
@@ -108,7 +108,7 @@ function Item({ item, goodLeft, practice, onAnswer }: { item: (typeof MOOD_ITEMS
           <button className="tile flex-col px-8 py-3 text-xl" onClick={() => finish(true)}><Pic e="💛" size={68} />Их</button>
         </div>
       ) : voice !== "none" && (
-        <button type="button" className="btn text-lg" onClick={() => { setTalking("left"); speak(L.text, { pitch: BUNNY.pitch, onEnd: () => { setTalking("right"); speak(R.text, { voice: "male", pitch: PANDA.pitch, onEnd: () => setTalking(null) }); } }); }}><Pic e="🔊" size={28} /> Дахин сонсох</button>
+        <button type="button" className="btn text-lg" onClick={() => { setTalking("left"); speak(L.text, { own: false, pitch: BUNNY.pitch, onEnd: () => { setTalking("right"); speak(R.text, { own: false, voice: "male", pitch: PANDA.pitch, onEnd: () => setTalking(null) }); } }); }}><Pic e="🔊" size={28} /> Дахин сонсох</button>
       )}
     </div>
   );

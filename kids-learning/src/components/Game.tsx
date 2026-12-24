@@ -7,21 +7,18 @@ import { isScored, type Question } from "@/lib/games";
 import { lessonById, lessonsFor, makeQuiz, SUBJECTS, type SubjectId } from "@/lib/curriculum";
 import { saveResult } from "@/app/actions";
 import { sfx } from "@/lib/sfx";
-import { speak, stopSpeaking, useAutoRead, useVoice } from "@/lib/speech";
+import { CHEERS, RESULTS, RETRY } from "@/lib/cheers";
+import { kidVoice, preload, speak, stopSpeaking, useAutoRead, useCanSpeak, useOwnVoice } from "@/lib/speech";
 import LinkBusy from "./LinkBusy";
 import Mascot, { type Mood } from "./Mascot";
 import Rich, { Pic } from "./Rich";
 import { Choice, Match, Memory, Order, Pairs } from "./game/quiz";
 import { Clock, Echo, Feed, Jump, Mix, Move, Pay, Sort, Spell, Trace } from "./game/hands";
 
-const CHEERS = ["Гайхалтай!", "Мундаг байна!", "Зөв!", "Чи чадлаа!", "Яг зөв!"];
-const RETRY = ["Дахиад оролдоорой!", "Бараг л боллоо!", "Дахиад нэг хараарай!"];
-
 type Props = { mode: "lesson"; lessonId: string } | { mode: "quiz"; grade: 1 | 2; subject: SubjectId };
 
 function Speaker({ text, big = false }: { text: string; big?: boolean }) {
-  const voice = useVoice();
-  if (voice === "none") return null;
+  if (!useCanSpeak(text)) return null;
   return (
     <button type="button" aria-label="Сонсох" onClick={() => speak(text)} className={`flex shrink-0 items-center justify-center rounded-full bg-[#e4f3ff] transition active:scale-90 ${big ? "h-20 w-20" : "h-14 w-14"}`}>
       <Pic e="🔊" size={big ? 44 : 32} />
@@ -43,20 +40,32 @@ export default function Game(props: Props) {
   const [mistakes, setMistakes] = useState<string[]>([]);
   const startedAt = useRef(0);
 
-  if (props.mode === "lesson" && !lesson) return <p>Хичээл олдсонгүй.</p>;
-  const subject = props.mode === "lesson" ? lesson!.subject : props.subject;
-  const grade = props.mode === "lesson" ? lesson!.grade : props.grade;
+  const subject = props.mode === "lesson" ? lesson?.subject ?? "mat" : props.subject;
+  const grade = props.mode === "lesson" ? lesson?.grade ?? 1 : props.grade;
   const back = `/kid/${subject}`;
   const title = lesson ? lesson.title : `${SUBJECTS[subject].name}: сорил`;
   const intro = lesson ? lesson.intro : "Сурсан бүхнээ шалгацгаая!";
 
+  // In the owner's voice the lesson is explained as soon as it opens.
+  const auto = useAutoRead(), own = useOwnVoice(), waiting = !questions;
+  const explain = `${title}. ${intro}`;
+  useEffect(() => {
+    if (!waiting || !auto || !own || !kidVoice.can(explain)) return;
+    speak(explain);
+    return () => stopSpeaking();
+  }, [waiting, auto, own, explain]);
+
   // Questions are random, so they are built when the child presses Play (in the browser).
   const start = () => {
     sfx.star(0);
-    setQuestions(props.mode === "lesson" ? lesson!.make() : makeQuiz(props.grade, props.subject));
+    const qs = props.mode === "lesson" ? lesson!.make() : makeQuiz(props.grade, props.subject);
+    preload([...qs.map((q) => q.prompt), ...CHEERS, ...RETRY, ...RESULTS]);
+    setQuestions(qs);
     setI(0); setScore(0); setMistakes([]); setRound((r) => r + 1);
     startedAt.current = Date.now();
   };
+
+  if (props.mode === "lesson" && !lesson) return <p>Хичээл олдсонгүй.</p>;
 
   if (!questions) {
     return (
@@ -65,7 +74,7 @@ export default function Game(props: Props) {
       <div className="card pop space-y-6 text-center">
         <div className="flex items-end justify-center gap-2"><Mascot size={130} /><Pic e={props.mode === "quiz" ? "🏆" : SUBJECTS[subject].icon} size={92} className="bob mb-6" /></div>
         <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{title}</h1>
-        <div className="flex items-center justify-center gap-3"><p className="text-xl font-bold text-soft"><Rich>{intro}</Rich></p><Speaker text={`${title}. ${intro}`} /></div>
+        <div className="flex items-center justify-center gap-3"><p className="text-xl font-bold text-soft"><Rich>{intro}</Rich></p><Speaker text={explain} /></div>
         <button className="btn btn-grass px-14 py-5 text-3xl" onClick={start}><Play /> Тоглоё!</button>
       </div>
       </div>
@@ -117,14 +126,15 @@ function Round({ q, n, next }: { q: Question; n: number; next: (firstTry: boolea
   const [hint, setHint] = useState<string | null>(null);
   const errors = useRef(0);
   const auto = useAutoRead();
-  const voice = useVoice();
+  const voice = useCanSpeak(q.prompt);
   const calm = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
-    if (auto && voice !== "none") speak(q.prompt);
+    if (auto && voice) speak(q.prompt);
     return () => stopSpeaking();
   }, [auto, voice, q.prompt]);
-  useEffect(() => () => clearTimeout(calm.current), []);
+  const praise = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => { clearTimeout(calm.current); clearTimeout(praise.current); }, []);
 
   const miss = useCallback((h?: string) => {
     errors.current++;
@@ -132,18 +142,22 @@ function Round({ q, n, next }: { q: Question; n: number; next: (firstTry: boolea
     setState("no");
     const text = h ?? RETRY[errors.current % RETRY.length];
     setHint(text);
-    if (voice !== "none") speak(text);
+    speak(text);
     clearTimeout(calm.current);
     calm.current = setTimeout(() => setState((s) => (s === "no" ? "play" : s)), 900);
-  }, [voice]);
+  }, []);
 
   const done = useCallback(() => {
     clearTimeout(calm.current);
     setState("yes");
     sfx.yes();
     setHint(null);
-    calm.current = setTimeout(() => next(errors.current === 0), 1350);
-  }, [next]);
+    // Praise is spoken only in the owner's voice, just after the chime starts.
+    const cheer = CHEERS[n % CHEERS.length], spoken = kidVoice.can(cheer);
+    stopSpeaking();
+    if (spoken) praise.current = setTimeout(() => speak(cheer), 250);
+    calm.current = setTimeout(() => next(errors.current === 0), spoken ? 1750 : 1350);
+  }, [next, n]);
 
   const locked = state === "yes";
   const mood: Mood = state === "yes" ? "happy" : state === "no" ? "think" : "idle";
@@ -183,7 +197,7 @@ function Round({ q, n, next }: { q: Question; n: number; next: (firstTry: boolea
 function Result({ score, total, back, onward, again }: { score: number; total: number; back: string; onward: string; again: () => void }) {
   const ratio = score / total;
   const stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1;
-  const text = stars === 3 ? "Чи жинхэнэ баатар!" : stars === 2 ? "Маш сайн!" : "Сайн оролдлоо! Дахиад тоглоё.";
+  const text = RESULTS[stars - 1];
   useEffect(() => {
     const ts = Array.from({ length: stars }, (_, k) => setTimeout(() => sfx.star(k), 300 + k * 400));
     if (stars > 1) ts.push(setTimeout(() => void confetti({ particleCount: 60 * stars, spread: 80, origin: { y: 0.55 }, disableForReducedMotion: true }), 350 + stars * 400));
