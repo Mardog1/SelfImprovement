@@ -7,17 +7,19 @@ The recogniser (3.8 GB) is downloaded once into the folder "listener"."""
 import argparse, json, os, re, shutil
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
-os.environ["HF_HOME"] = str(HERE / "listener"); os.environ["USE_HUB_KERNELS"] = "NO"; os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
+os.environ["USE_HUB_KERNELS"] = "NO"; os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
 import numpy as np, soundfile as sf, torch, torchaudio
 from transformers import AutoModelForCTC, Wav2Vec2FeatureExtractor
-from huggingface_hub import hf_hub_download
-MODEL = dict(repo_id="sammy786/wav2vec2-xlsr-mongolian", revision="b8d154569f158febe9e878743fb4016d6805f569")
+from huggingface_hub import snapshot_download
+MODEL = HERE / "listener"
+if not (MODEL / "pytorch_model.bin").exists():
+    snapshot_download("sammy786/wav2vec2-xlsr-mongolian", revision="b8d154569f158febe9e878743fb4016d6805f569", local_dir=MODEL, allow_patterns=["config.json", "vocab.json", "pytorch_model.bin"])
 
 ap = argparse.ArgumentParser(); ap.add_argument("version"); ap.add_argument("--pick", action="store_true"); a = ap.parse_args()
 lines = json.loads((HERE / "voice-lines.json").read_text(encoding="utf-8"))
 folder = HERE / (a.version + ("-takes" if a.pick else "")); files = sorted(folder.glob("*.mp3"), key=lambda f: f.stat().st_size)
-vocab = json.loads(Path(hf_hub_download(filename="vocab.json", **MODEL)).read_text(encoding="utf-8")); chars = {v: k for k, v in vocab.items()}
-model = AutoModelForCTC.from_pretrained(MODEL["repo_id"], revision=MODEL["revision"], dtype=torch.float16).cuda().eval()
+vocab = json.loads((MODEL / "vocab.json").read_text(encoding="utf-8")); chars = {v: k for k, v in vocab.items()}
+model = AutoModelForCTC.from_pretrained(str(MODEL), dtype=torch.float16).cuda().eval()
 blank = model.config.pad_token_id; ears = Wav2Vec2FeatureExtractor(sampling_rate=16000, do_normalize=True, return_attention_mask=True)
 clean = lambda t: re.sub(r"\s+", " ", re.sub(r"[^а-яёөү ]", " ", t.lower())).strip()
 
