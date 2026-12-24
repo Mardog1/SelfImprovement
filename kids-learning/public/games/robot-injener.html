@@ -448,8 +448,12 @@ function beep(f,d=.12,type='sine',at=0,v=.16){
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}
 }
 const snd={tap:()=>beep(520,.09,'triangle'),step:()=>beep(390,.1,'triangle'),off:()=>beep(300,.1,'triangle'),no:()=>{beep(260,.18,'triangle');beep(200,.26,'triangle',.16)},splash:()=>{beep(180,.3,'sine');beep(120,.35,'sine',.1)},lose:()=>[440,370,311,233].forEach((f,i)=>beep(f,.3,'triangle',i*.2)),jump:()=>{beep(300,.15,'triangle');beep(500,.18,'triangle',.1);beep(760,.2,'triangle',.2)},star:i=>beep([660,784,1047][i],.3,'triangle'),win:()=>[523,659,784,1047].forEach((f,i)=>beep(f,.25,'triangle',i*.12))};
+// The site's own voice, when this game runs inside the site (src/lib/speech.ts).
+const siteVoice=()=>{try{return parent!==window&&parent.kidVoice||null}catch{return null}};
 function say(t){
- if(save.mute||!window.speechSynthesis)return;
+ if(save.mute)return;
+ if(siteVoice()?.can(t))return siteVoice().say(t);
+ if(!window.speechSynthesis)return;
  const v=speechSynthesis.getVoices().find(v=>/^mn/i.test(v.lang));if(!v)return;   // буруу хэлний хоолойгоор уншуулахгүй
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.9;speechSynthesis.speak(u);
 }
@@ -957,7 +961,7 @@ function act(e){
  if(a==='help'&&W.id==='run'){say(SAY.run);if(R)R.hint();return}
  if(a==='away')return home(W);
  if(a==='map'){snd.tap();return map(W)}
- if(a==='mute'){save.mute=!save.mute;keep();if(save.mute&&window.speechSynthesis)speechSynthesis.cancel();b.innerHTML=I.snd();snd.tap();return}
+ if(a==='mute'){save.mute=!save.mute;keep();if(save.mute){window.speechSynthesis?.cancel();siteVoice()?.stop()}b.innerHTML=I.snd();snd.tap();return}
  if(a==='info')return $('info').showModal();
  if(a==='next')return open(W,n+1);
  if(a==='again')return open(W,n);

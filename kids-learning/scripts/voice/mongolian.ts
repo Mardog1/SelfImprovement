@@ -1,0 +1,51 @@
+// Writes what a person would say: numbers and letter names in Mongolian words.
+// Only the clip-making script needs this; on the site the same text keeps its digits.
+
+const ONES = ["тэг", "нэг", "хоёр", "гурав", "дөрөв", "тав", "зургаа", "долоо", "найм", "ес"];
+const ONES_N = ["тэг", "нэг", "хоёр", "гурван", "дөрвөн", "таван", "зургаан", "долоон", "найман", "есөн"];
+const TENS = ["", "арав", "хорь", "гуч", "дөч", "тавь", "жар", "дал", "ная", "ер"];
+const TENS_N = ["", "арван", "хорин", "гучин", "дөчин", "тавин", "жаран", "далан", "наян", "ерэн"];
+
+/** 0–199. `before` = the form used in front of a noun: 3 → гурав, but гурван алим. */
+export function number(n: number, before = false): string {
+  if (!Number.isInteger(n) || n < 0 || n > 199) throw new Error(`No words for ${n}`);
+  if (n >= 100) return n === 100 ? (before ? "зуун" : "зуу") : `зуун ${number(n - 100, before)}`;
+  const t = Math.floor(n / 10), u = n % 10;
+  if (!t) return (before ? ONES_N : ONES)[u];
+  return u ? `${TENS_N[t]} ${(before ? ONES_N : ONES)[u]}` : (before ? TENS_N : TENS)[t];
+}
+
+// Words that count things, so the number in front takes its other form.
+const NOUN = /^\s(?:ширхэг|алим|бөмбөг|шувуу|аяга|цаг|төгрөг|аравт(?!аар)|нэгж|секунд|хөл|тоот)/;
+const ENDED: Record<string, string> = {
+  "5-ын": "тавын", "0-ийг": "тэгийг", "1-ээр": "нэгээр", "2-оор": "хоёроор", "3-аар": "гурваар", "4-өөр": "дөрвөөр", "5-аар": "таваар",
+  "9-ийн": "есийн", "10-ыг": "арвыг", "1-ийг": "нэгийг",
+};
+const LETTERS: Record<string, string> = {
+  Б: "бэ", В: "вэ", Г: "гэ", Д: "дэ", Ж: "жэ", З: "зэ", Й: "хагас и", К: "ка", Л: "эл", М: "эм", Н: "эн", П: "пэ", Р: "эр", С: "эс", Т: "тэ",
+  Ф: "эф", Х: "ха", Ц: "цэ", Ч: "чэ", Ш: "ша", Щ: "ща", Ъ: "хатуугийн тэмдэг", Ь: "зөөлний тэмдэг",
+};
+const FIXED: Record<string, string> = {
+  // Saying the sign's name would give the answer away.
+  "Ь ямар тэмдэг вэ?": "Энэ ямар тэмдэг вэ?",
+  "Ъ ямар тэмдэг вэ?": "Энэ ямар тэмдэг вэ?",
+  "Ъ, Ь тэмдэг. Ь — зөөлний тэмдэг: морь, хонь.": "Хатуу, зөөлний тэмдэг. Морь, хонь гэдэг үгэнд зөөлний тэмдэг бий.",
+  "Аль нь өндөр (нарийн) дуу вэ?": "Аль нь өндөр, нарийн дуу вэ?",
+  "Аль нь нам (бүдүүн) дуу вэ?": "Аль нь нам, бүдүүн дуу вэ?",
+  "Дөрөвт + дөрөвт + хагас ноот. Нийт хэдэн тоолол вэ?": "Дөрөвт, дөрөвт, хагас ноот. Нийт хэдэн тоолол вэ?",
+};
+
+export function spokenWords(text: string): string {
+  if (FIXED[text]) return FIXED[text];
+  const out = text
+    .replace(/(\d+)–(\d+)/g, (_, a, b) => `${number(+a)}ээс ${number(+b)}`)
+    .replace(/\d+-[а-яөү]+/g, (w) => { if (!ENDED[w]) throw new Error(`No words for ${w}`); return ENDED[w]; })
+    .replace(/\d+/g, (d, at: number, all: string) => number(+d, NOUN.test(all.slice(at + d.length))))
+    .replace(/(?<![А-Яа-яЁёӨөҮү])[бвгджзйклмнпрстфхцчшщъь](?![А-Яа-яЁёӨөҮү])/gi, (c) => LETTERS[c.toUpperCase()])
+    .replace(/\s*[—–]\s*/g, ", ").replace(/[()]/g, ", ").replace(/\s*\/\s*/g, ", ")
+    .replace(/\.{2,}/g, ".").replace(/НЭГ-хоёр-гурав/, "нэг, хоёр, гурав")
+    .replace(/\s+([,.!?])/g, "$1").replace(/,\s*(?=[,.!?])/g, "").replace(/\s+/g, " ").trim();
+  if (/[^А-Яа-яЁёӨөҮү ,.:!?-]/.test(out)) throw new Error(`Cannot be read aloud: ${out}`);
+  // Syllables written in capitals (МА) are read as words; every sentence starts with a capital.
+  return out.replace(/[А-ЯЁӨҮ]{2,}/g, (w) => w.toLowerCase()).replace(/(^|[.!?] )([а-яёөү])/g, (_, a, b) => a + b.toUpperCase());
+}

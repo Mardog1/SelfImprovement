@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { kidVoice, useOwnVoice } from "@/lib/speech";
 import KidLoading from "./KidLoading";
 
 /** Runs a game page full screen. Its "back to the site" button sends "kid-home". */
@@ -10,6 +11,13 @@ export default function GameFrame({ src, title }: { src: string; title: string }
   const frame = useRef<HTMLIFrameElement>(null);
   const [leaving, leave] = useTransition();
   const [ready, setReady] = useState(false);
+  useOwnVoice(); // starts loading the owner's voice
+  // The game finds this as parent.kidVoice; it falls back to the browser's voice without it.
+  useEffect(() => {
+    const w = window as { kidVoice?: typeof kidVoice };
+    w.kidVoice = kidVoice;
+    return () => { kidVoice.stop(); delete w.kidVoice; };
+  }, []);
   // Looks at the frame itself: its load event can come before this code runs, or wait for a slow font.
   useEffect(() => {
     const t = setInterval(() => {
