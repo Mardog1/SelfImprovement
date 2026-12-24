@@ -55,6 +55,11 @@ h1,h2,.num{font-family:Rubik,Nunito,"Segoe UI",system-ui,sans-serif;font-weight:
 .foe img,.foe>span{width:min(66px,16vw);height:min(66px,16vw)}
 .foe>span{display:flex;align-items:flex-end;justify-content:center}.foe>span svg{width:58%;height:auto;margin:0 -4%}
 .foe em{position:absolute;right:3px;top:3px;display:flex;align-items:center;font-style:normal;font-size:15px;background:#fff4d6;border-radius:12px;padding:1px 7px 1px 3px}.foe em img{width:20px;height:20px}
+.day{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--sun);border-radius:24px;padding:7px 16px 7px 10px;margin-bottom:14px;box-shadow:0 6px 0 #db8a00;font-size:clamp(17px,4.8vw,22px);line-height:1.15}
+.day:active{transform:translateY(4px);box-shadow:0 2px 0 #db8a00}
+.day>svg{width:52px;height:58px;flex:none}.day>svg:last-child{width:40px;height:40px;background:#fff;border-radius:50%;padding:4px}.day>svg.bdg{padding:0;background:none}
+.day span{flex:1}.day small{display:block;font-size:15px;margin-top:2px}
+.map h2{grid-column:1/-1;font-size:19px;margin:8px 4px -4px}
 .pick{display:flex;gap:6px;background:#ffffffb3;border-radius:22px;padding:6px;margin-bottom:12px}
 .pick button{flex:1;border-radius:17px;padding:10px 6px;font-size:clamp(15px,4vw,19px);line-height:1.15}
 .pick .on{background:var(--grape);color:#fff}
@@ -70,11 +75,19 @@ h1,h2,.num{font-family:Rubik,Nunito,"Segoe UI",system-ui,sans-serif;font-weight:
 @media(min-width:600px){.map{grid-template-columns:repeat(5,minmax(0,1fr))}.lv>svg{width:78px;height:78px}}
 
 /* board */
-#app{--bd:min(100vw - 20px,100vh - 236px,660px)}
-@supports(height:1dvh){#app{--bd:min(100vw - 20px,100dvh - 236px,660px)}}
-.ask{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px 8px;text-align:center;font-size:clamp(17px,4.7vw,24px);line-height:1.2;min-height:64px}
+#app{--bd:min(100vw - 20px,100vh - 250px,660px)}
+@supports(height:1dvh){#app{--bd:min(100vw - 20px,100dvh - 250px,660px)}}
+.ask{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px 14px;font-size:clamp(16px,4.4vw,23px);line-height:1.18;min-height:78px}
 .ask .rnd{width:48px;height:48px}.ask .rnd svg{width:26px;height:26px}
-.ask img{width:58px;height:58px;flex:none}
+.who{flex:none;width:56px;height:62px;display:grid;place-items:center}
+.who svg,.who img{width:100%;height:100%;object-fit:contain}
+.ask span{position:relative;background:#fff;border-radius:20px;padding:9px 15px;text-align:left;box-shadow:0 4px 0 #2b2a4c1f}
+.ask span::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-8px;border:8px solid transparent;border-right-color:#fff;border-left:0}
+.coach svg{width:40px;height:44px}.coach.no{opacity:.55}.coach.no svg{filter:grayscale(1)}
+.arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible}
+.arr path{fill:none;stroke:var(--sun);stroke-width:.17;stroke-linecap:round;stroke-linejoin:round}.arr .tip{fill:var(--sun);stroke-width:.06}
+.arr.no path{stroke:var(--rose)}.arr.no .tip{fill:var(--rose)}.arr path.rim{stroke:#fff;stroke-width:.3}
+.q>svg.bdg{inset:auto;right:-9%;top:-12%;width:46%;height:46%;z-index:5;animation:pop .3s both}
 #stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 10px 10px}
 .bd{position:relative;flex:none;width:var(--bd);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:14px;box-shadow:0 0 0 6px #fff,0 12px 0 1px #2b2a4c26;touch-action:none;overflow:visible}
 .q{position:relative;background:#fdf0cf;overflow:visible;cursor:default}
@@ -144,6 +157,8 @@ dialog button{background:var(--grape);color:#fff;border-radius:18px;padding:12px
 <ul>
 <li><b>Хаанаас эхлэх вэ:</b> хичээлээ дарааллаар нь үзнэ. Эхний зургаан хичээлийн дараа «Зөвхөн хүү» тоглоомыг туулайтай тоглож болно.</li>
 <li><b>Хэнтэй тоглох вэ:</b> туулай амархан, үнэг дунд, баавгай хэцүү. «Хоёулаа» бол нэг дэлгэц дээр хоёр хүн ээлжилж тоглоно.</li>
+<li><b>Цоохор дасгалжуулагч:</b> тоглоомын дунд хүүхэд бодоо алдах гэвэл сумаар зааж сануулна. Буцаах уу, үлдээх үү гэдгээ хүүхэд өөрөө шийднэ. Дээд талын Цоохорын товчоор унтрааж болно.</li>
+<li><b>Өнөөдрийн 5 дасгал:</b> үзсэн хичээлүүдээс холиод давтуулна. Өдөр алгасвал юу ч алдахгүй.</li>
 <li><b>Зөвхөн хүү:</b> хүүгээ түрүүлж төгсгөлд хүргэсэн нь ялна. Жинхэнэ шатрын өмнөх дасгал.</li>
 <li><b>Даамын дүрэм:</b> 64 буудалт, орос дүрэм. Монголын аварга шалгаруулах тэмцээнд ийм дүрмээр тоглодог. Идэх нь заавал, хүү ухарч иднэ, даам хол нүүнэ.</li>
 <li><b>Шатарт:</b> төгсгөлд хүрсэн хүү үргэлж бэрс болно. Жинхэнэ дүрмээр тэрэг, тэмээ, морь ч сонгож болно.</li>
@@ -160,8 +175,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ---------- save: one per child on this device ---------- */
 const KID=(new URLSearchParams(location.search).get('p')||'').replace(/[^\w-]/g,''),KEY='shatar-daam'+(KID?'-'+KID:'');
-const save={stars:{},open:{},cups:{},pawns:true,mute:false};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object'){save.mute=!!s.mute;save.pawns=s.pawns!==false;for(const k of ['stars','open','cups'])Object.assign(save[k],s[k])}}catch{}
+const save={stars:{},open:{},cups:{},day:{},coach:true,pawns:true,mute:false};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object'){save.mute=!!s.mute;save.pawns=s.pawns!==false;save.coach=s.coach!==false;for(const k of ['stars','open','cups','day'])Object.assign(save[k],s[k])}}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}};
 const starsOf=g=>(save.stars[g]||[]).reduce((a,b)=>a+(b||0),0);
 
@@ -553,6 +568,8 @@ const LESSONS_={
   {name:'Хаах',i:-1,say:'Хар нүүж чадахгүй болбол чи ялна.',d:[['8/8/8/8/m7/8/1M6/2M5','b2a3']],ask:'Харын замыг хаа!',n:4,make:make.block}
  ]
 };
+// Chapters: the lesson each one starts at.
+const PARTS={c:{0:'Бодуудтай танилцъя',7:'Идэх ба зугтах',10:'Шаг ба мад',13:'Шинэ нүүдлүүд',18:'Тоглолтоо дуусгах'},d:{0:'Хүү',5:'Даам',8:'Ухаалаг нүүдэл'}};
 const FOES=[null,{n:'Туулай',e:'rabbit'},{n:'Үнэг',e:'fox'},{n:'Баавгай',e:'bear'}];
 const img=e=>`<img src="${PIC[e]}" alt="">`;
 
@@ -570,13 +587,21 @@ function home(){
  <button class="gate" data-a="game" data-g="d"><div class="stand">${piece(1,'d')}${piece(2,'d')}${piece(-1,'d')}</div><b>Даам<span>${I.star}${starsOf('d')}</span></b></button>
  <button class="adult" data-a="adult">Эцэг эхэд</button></div></div>`;
 }
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+// Lessons the child has finished; the ones with fewer stars come first more often.
+const known=g=>(save.stars[g]||[]).map((n,i)=>[i+1,n]).filter(([L,n])=>n&&LESSONS_[g][L-1].n>1);
+function daily(g){
+ const deck=known(g).map(([L,n])=>[L,Math.random()+(3-n)*.35]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
+ S={g,daily:true,deck:mix(range(5).map(i=>deck[i%deck.length])),round:0,miss:0};round();
+}
 function map(g){
  enter();S=null;const st=save.stars[g]||[],open=save.open[g]||1,L=LESSONS_[g],cur=range(L.length).find(i=>i<open&&!st[i]),v=save.pawns&&g==='c'?'p':g;
  app.innerHTML=`<div class="bar">${btn('home','back','Буцах')}<h1>${g==='c'?'Шатар':'Даам'}</h1><span class="sum num">${I.star}${starsOf(g)}</span>${muteBtn()}</div>
  <div class="scroll"><div class="page">
+ ${known(g).length?`<button class="day" data-a="daily" data-g="${g}">${cub('happy')}<span>Өнөөдрийн 5 дасгал<small>${save.day[g]?.n?save.day[g].n+' өдөр хийсэн':'Сурснаа давтъя'}</small></span>${save.day[g]?.last===today()?badgeSvg(true):I.star}</button>`:''}
  ${g==='c'?`<div class="pick"><button data-a="kind" data-v="p" class="${v==='p'?'on':''}">Зөвхөн хүү</button><button data-a="kind" data-v="c" class="${v==='c'?'on':''}">Бүтэн шатар</button></div>`:''}
  <div class="foes">${[1,2,3].map(f=>`<button class="foe" data-a="foe" data-g="${v}" data-l="${f}">${img(FOES[f].e)}${FOES[f].n}${save.cups[v+f]?`<em class="num">${img('cup')}${save.cups[v+f]}</em>`:''}</button>`).join('')}<button class="foe" data-a="foe" data-g="${v}" data-l="0"><span>${piece(1,g)}${piece(-1,g)}</span>Хоёулаа</button></div>
- <div class="map">${L.map((l,i)=>`<button class="lv ${i===cur?'cur':''}" data-a="play" data-g="${g}" data-l="${i+1}" ${i<open?'':'disabled'} aria-label="${l.name}">${piece(l.i,g)}<b>${l.name}</b><span>${three3(st[i]||0)}</span></button>`).join('')}</div></div></div>`;
+ <div class="map">${L.map((l,i)=>`${PARTS[g][i]?`<h2>${PARTS[g][i]}</h2>`:''}<button class="lv ${i===cur?'cur':''}" data-a="play" data-g="${g}" data-l="${i+1}" ${i<open?'':'disabled'} aria-label="${l.name}">${piece(l.i,g)}<b>${l.name}</b><span>${three3(st[i]||0)}</span></button>`).join('')}</div></div></div>`;
 }
 
 function confetti(){
@@ -589,14 +614,23 @@ function confetti(){
    V = {k,b (what is shown),sel,pre (jumps already made),list (moves allowed),busy,treats,done} */
 const cell=q=>$(`.bd [data-q="${q}"]`);
 const nameOf=q=>{const v=V.b[q];return 'abcdefgh'[X(q)]+(8-Y(q))+(v?`, ${v>0?'цагаан':'хар'} ${NAMES[V.k][Math.abs(v)]}`:'')};
-const boardHtml=()=>`<div class="bd">${range(64).map(q=>`<button class="q ${(X(q)+Y(q))&1?'k':''}" data-q="${q}"></button>`).join('')}</div>`;
+const boardHtml=()=>`<div class="bd">${range(64).map(q=>`<button class="q ${(X(q)+Y(q))&1?'k':''}" data-q="${q}"></button>`).join('')}<svg class="arr" viewBox="0 0 8 8" aria-hidden="true"></svg></div>`;
+// An arrow along the squares: yellow for a good idea, red for a danger.
+function arrow(qs,c='go'){
+ const e=$('.arr');if(!e)return;const p=qs.map(q=>[X(q)+.5,Y(q)+.5]),[g,h]=p.at(-1),[u,v]=p.at(-2),l=Math.hypot(g-u,h-v),i=(g-u)/l,j=(h-v)/l,x=g-i*.26,y=h-j*.26;
+ p[p.length-1]=[x-i*.42,y-j*.42];const line=p.map(a=>a.map(n=>n.toFixed(2)).join(' ')).join('L'),tip=`M${[[x,y],[x-i*.5-j*.32,y-j*.5+i*.32],[x-i*.5+j*.32,y-j*.5-i*.32]].map(a=>a.map(n=>n.toFixed(2)).join(' ')).join('L')}z`;
+ e.setAttribute('class','arr '+c);e.innerHTML=`<path d="M${line}" class="rim"/><path d="${tip}" class="rim"/><path d="M${line}"/><path d="${tip}" class="tip"/>`;
+}
+const arrowOf=(m,c)=>arrow([m.f,...m.path],c),noArrow=()=>{const e=$('.arr');if(e)e.innerHTML=''};
+const badgeSvg=good=>`<svg viewBox="0 0 48 48" class="bdg" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="${good?'#2fbf80':'#ff5d7d'}" stroke="#fff" stroke-width="5"/>${good?ln('M14 25l7 7 13-15','#fff',6):ln('M16 16l16 16M32 16 16 32','#fff',6)}</svg>`;
+const mark=(q,good)=>cell(q)?.insertAdjacentHTML('beforeend',badgeSvg(good));
 function draw(){for(const q of range(64)){const c=cell(q);c.innerHTML=(V.treats?.has(q)&&!V.b[q]?TREAT:'')+(V.b[q]?piece(V.b[q],V.k):'');c.setAttribute('aria-label',nameOf(q));c.classList.toggle('gone',!!V.gone?.includes(q))}paint()}
 function paint(){
  const o=V.sel==null?[]:options().map(m=>m.path[V.pre.length]);
  for(const q of range(64)){const c=cell(q).classList;c.toggle('sel',q===V.sel);c.toggle('dot',o.includes(q));c.toggle('full',o.includes(q)&&!!V.b[q]);c.toggle('last',!!V.last?.includes(q))}
 }
 const options=()=>V.list.filter(m=>m.f===V.from&&V.pre.every((q,i)=>m.path[i]===q));
-function choose(q){V.sel=V.from=q;V.pre=[];paint()}
+function choose(q){if(!V.busy)noArrow();V.sel=V.from=q;V.pre=[];paint()}
 async function slide(a,z,over){ // one step of a move, on screen only
  V.b[z]=V.b[a];if(a!==z)V.b[a]=0;draw();
  const c=cell(z),g=c.firstElementChild;if(!g)return;c.classList.add('moving');
@@ -629,7 +663,7 @@ async function press(q){ // the child touches a square, or drops a piece on it
   V.busy=true;await slide(i?m.path[i-1]:m.f,q,true);if(me!==run)return;tone(330+i*90,0,.09);
   V.gone=[...(V.gone||[]),m.x[i]];V.pre.push(q);V.sel=q;V.busy=false;draw();return;
  }
- V.busy=true;const p=V.p,n=G_[V.k].play(p,m);
+ V.busy=true;noArrow();const p=V.p,n=G_[V.k].play(p,m);
  if(i){const fine=await show(p,m,n,i);if(!fine)return}else if(!await show(p,m,n))return;
  V.done(m,p,n);
 }
@@ -652,9 +686,11 @@ function listen(){
 }
 
 /* ---------- a lesson: first the rule is shown, then the child tries ---------- */
-const askHtml=(t,pic='')=>`<div class="ask">${pic}<button class="rnd" data-a="say" aria-label="Уншиж өгөх" id="say" ${canSpeak()?'':'hidden'}>${I.talk}</button><span aria-live="polite">${t}</span></div>`;
-const tell=t=>{const e=$('.ask span');if(e)e.textContent=t};
-const lesson=()=>LESSONS_[S.g][S.L-1];
+const askHtml=t=>`<div class="ask"><i class="who">${cub('')}</i><span aria-live="polite">${t}</span><button class="rnd" data-a="say" aria-label="Уншиж өгөх" id="say" ${canSpeak()?'':'hidden'}>${I.talk}</button></div>`;
+const tell=(t,who)=>{const e=$('.ask span');if(!e)return;e.textContent=t;if(who!=null)$('.who').innerHTML=who};
+const speak=t=>{if(!save.mute&&autoRead())say(t)};
+const GOOD=['Гоё!','Сайн байна!','Яг зөв!','Мундаг!','Маш сайн!'];
+const lesson=()=>LESSONS_[S.g][S.L-1],rounds=()=>S.daily?5:lesson().n;
 function play(g,L){S={g,L,round:0,miss:0};if(lesson().d?.length)demo();else round()}
 async function demo(){
  const me=enter('play'),l=lesson(),k=S.g,G=G_[k];S.ask=l.say;
@@ -665,7 +701,7 @@ async function demo(){
   for(const w of moves.split(' ')){
    const s=w.split(':').map(v=>[sq(v.slice(0,2)),sq(v.slice(2))]);p={...p,t:Math.sign(p.b[s[0][0]])};
    const all=G.pseudo?G.pseudo(p):G.moves(p),m=all.find(m=>m.f===s[0][0]&&s.every((v,j)=>m.path[j]===v[1])&&m.path.length===s.length&&(!m.pr||m.pr===5));
-   V.list=all;V.b=[...p.b];choose(m.f);await wait(850);if(me!==run)return;
+   V.list=all;V.b=[...p.b];choose(m.f);await wait(500);if(me!==run)return;arrowOf(m);await wait(700);if(me!==run)return;noArrow();
    const n=G.play(p,m);if(!await show(p,m,n))return;p=n;
    if(k==='c')for(const side of [1,-1])if(G.check(p,side))flash(p.b.indexOf(6*side),'fire');
    await wait(650);if(me!==run)return;
@@ -674,14 +710,16 @@ async function demo(){
  }
 }
 function round(){
- const me=enter('play'),l=lesson(),T=l.make(S.round),k=S.g;S.ask=l.ask;S.tries=0;S.T=T;S.used=0;
- app.innerHTML=`<div class="bar">${btn('map','back','Буцах')}<div class="steps" role="img" aria-label="${S.round} / ${l.n}">${range(l.n).map(i=>`<i class="${i<S.round?'on':''}"></i>`).join('')}</div>${T.type==='win'?btn('undo','undo','Нүүдэл буцаах'):''}${btn('hint','bulb','Тусламж')}${muteBtn()}</div>${askHtml(l.ask)}<div id="stage">${boardHtml()}<div class="under"></div></div>`;
- listen();if(!S.round&&autoRead()&&!save.mute)say(l.ask);
+ if(S.daily)S.L=S.deck[S.round];
+ const me=enter('play'),l=lesson(),T=l.make(S.daily?1+rand(l.n-1):S.round),k=S.g;S.ask=l.ask;S.tries=0;S.T=T;S.used=0;S.hints=0;
+ app.innerHTML=`<div class="bar">${btn('map','back','Буцах')}<div class="steps" role="img" aria-label="${S.round} / ${rounds()}">${range(rounds()).map(i=>`<i class="${i<S.round?'on':''}"></i>`).join('')}</div>${T.type==='win'?btn('undo','undo','Нүүдэл буцаах'):''}${btn('hint','bulb','Тусламж')}${muteBtn()}</div>${askHtml(l.ask)}<div id="stage">${boardHtml()}<div class="under"></div></div>`;
+ listen();if((!S.round||S.daily)&&autoRead()&&!save.mute)say(l.ask);
  if(T.type==='win')return begin(T.p,3,k,'c');
  V={k,type:T.type,pre:[]};if(T.type==='setup')return seats(T);
- reset();if(S.round===0&&S.L<8||S.round===0&&k==='d')guide(me);
+ reset();if(!S.daily&&S.round===0&&(S.L<8||k==='d'))guide(me);
 }
 function reset(){
+ noArrow();tell(S.ask,cub(''));
  const T=S.T,G=G_[S.g];V.p=T.p;V.b=[...T.p.b];V.sel=null;V.pre=[];V.gone=V.last=null;V.busy=false;
  if(T.type==='collect'){V.treats=new Set(T.treats);V.hero=T.hero;V.done=picked;free();return}
  V.done=answered;
@@ -700,6 +738,7 @@ async function picked(m,p,n){ // collecting: only the child moves
 async function answered(m,p,n){
  const me=run,T=S.T,G=G_[S.g];
  if(T.ok(m)){
+  mark(to(m),true);
   if((T.glow||T.mate)&&G.check(n))flash(n.b.indexOf(-6),'fire');
   if(T.then){ // the trap closes: black must take, then the child takes more
    await wait(600);if(me!==run)return;const r=think(G,n,3);const z=G.play(n,r);if(!await show(n,r,z))return;
@@ -707,11 +746,12 @@ async function answered(m,p,n){
   }
   return solved(me);
  }
- missed();const back=T.back?.(p,m);
- if(T.loose){await wait(150);flash(n.b.indexOf(6),'fire')}
- else if(T.mate&&!G.moves(n).length)tell('Жид боллоо. Дахиад оролдоод үз!');
- else if(back||T.mate){await wait(450);if(me!==run)return;const r=back||G.moves(n)[0];if(r&&!await show(n,r,G.play(n,r)))return}
- await wait(1150);if(me!==run)return;tell(S.ask);reset();if(S.tries>1)guide(me);
+ missed();mark(to(m),false);const back=T.back?.(p,m);
+ const still=!G.moves(n).length,r=T.loose||still?null:back||(T.mate?G.moves(n)[0]:null);
+ tell(T.loose?'Ноён шагтай хэвээр байна!':T.mate&&still?'Жид боллоо. Дахиад оролдоод үз!':T.mate?'Ноён зугтчихлаа. Дахиад бод!':back?'Хараач, чамайг идчихлээ!':'Дахиад оролдоод үз!');
+ if(T.loose)flash(n.b.indexOf(6),'fire');
+ if(r){await wait(450);if(me!==run)return;arrowOf(r,'no');await wait(700);if(me!==run)return;if(!await show(n,r,G.play(n,r)))return}
+ await wait(1150);if(me!==run)return;reset();if(S.tries>1)guide(me);
 }
 function missed(){S.miss++;S.tries++;snd.no()}
 function answer(){ // a right move for the hand to show
@@ -720,13 +760,18 @@ function answer(){ // a right move for the hand to show
  return G_[S.g].moves(V.p).find(m=>T.ok(m)&&(!m.pr||m.pr===5));
 }
 async function solved(me){
- V.busy=true;snd.ok();$$('.steps i')[S.round].classList.add('on');await wait(1000);if(me!==run)return;
- if(++S.round<lesson().n)round();else finish();
+ V.busy=true;snd.ok();tell(pick(GOOD),cub('happy'));$$('.steps i')[S.round].classList.add('on');await wait(1000);if(me!==run)return;
+ if(++S.round<rounds())round();else finish();
 }
 function finish(){
- enter();const {g,L,miss}=S,n=miss<2?3:miss<5?2:1,list=save.stars[g]??=[],N=LESSONS_[g].length;
+ enter();const {g,L,miss}=S,n=miss<2?3:miss<5?2:1;
+ if(S.daily){const d=save.day[g]??={n:0};if(d.last!==today()){d.last=today();d.n++}}
+ else{
+ const list=save.stars[g]??=[],N=LESSONS_[g].length;
  for(let i=0;i<L;i++)list[i]??=0;list[L-1]=Math.max(list[L-1],n);
- save.open[g]=Math.min(N,Math.max(save.open[g]||1,L+(miss?1:2)));keep();snd.win();
+ save.open[g]=Math.min(N,Math.max(save.open[g]||1,L+(miss?1:2)));
+ }
+ keep();snd.win();
  app.innerHTML=`<div class="scroll" style="display:flex;padding:14px 0"><div class="end">${cub('happy')}<div class="st3" role="img" aria-label="${n} од">${range(3).map(i=>`<i class="pop" style="animation-delay:${.15+i*.18}s">${i<n?I.star:I.star.replace('<svg ','<svg class="off" ')}</i>`).join('')}</div><div class="go"><button class="rnd" data-a="map" aria-label="Хичээлүүд">${I.home}</button><button class="main" data-a="next" aria-label="Дараагийн хичээл">${I.next}</button><button class="rnd" data-a="again" aria-label="Дахин тоглох">${I.again}</button></div></div></div>`;
  confetti();
 }
@@ -734,7 +779,7 @@ function finish(){
 async function guide(me,m){
  V.touched=false;await wait(500);
  for(let i=0;i<2&&me===run&&V&&!V.touched;i++){
-  const k=m||answer();if(!k||V.busy)return;const done=V.pre.length,a=cell(done?V.sel:k.f).getBoundingClientRect(),z=cell(k.path[done]??to(k)).getBoundingClientRect();
+  const k=m||answer();if(!k||V.busy)return;if(!i&&!V.pre.length)arrowOf(k);const done=V.pre.length,a=cell(done?V.sel:k.f).getBoundingClientRect(),z=cell(k.path[done]??to(k)).getBoundingClientRect();
   const h=document.createElement('div');h.id='hand';h.innerHTML=I.hand;$('#hand')?.remove();document.body.append(h);
   const p=r=>`translate(${r.left+r.width/2-20}px,${r.top+r.height/2-4}px)`;
   await h.animate([{transform:p(a)+' scale(1.25)',opacity:0},{transform:p(a),opacity:1,offset:.25},{transform:p(a)+' scale(.85)',offset:.38},{transform:p(z)+' scale(.85)',offset:.8},{transform:p(z)+' scale(1.1)',opacity:0}],{duration:1700}).finished.catch(()=>{});
@@ -761,9 +806,27 @@ async function seat(q){
 const seatHint=()=>range(8).filter(x=>RANK[x]===V.queue[0]&&!V.b[56+x]).forEach(x=>flash(56+x,'can'));
 
 /* ---------- a whole game ---------- */
+const coachBtn=()=>`<button class="rnd coach ${save.coach?'':'no'}" data-a="coach" aria-pressed="${save.coach}" aria-label="Цоохор тусална">${cub('happy')}</button>`;
+const coaching=()=>S.match&&V.foe&&save.coach,foeFace=()=>V.foe?img(FOES[V.foe].e):piece(V.p.t>0?1:-1,V.k);
+// How much the child's move gives away, and what the other side would do about it.
+function judge(p,m,n){
+ const G=V.v==='p'?Chess.pawns:G_[V.k],d=V.k==='d'?4:V.v==='p'?3:1,end=performance.now()+700,val=(q,k)=>search(G,q,k,-WIN,WIN,1,end);
+ try{
+  const best=val(p,d+1),mine=-val(n,d),lost=best-mine;let r=null;
+  if(lost>170){let low=Infinity;for(const a of G.moves(n)){const v=-val(G.play(n,a),d-1);if(low===Infinity||v>low){low=v;r=a}}}
+  return {bad:lost>170&&best>-WIN/2,r,mate:mine<-WIN/2,good:lost<40&&mine-G.value(p)*p.t>170&&V.list.length>1};
+ }catch(e){if(e!==0)throw e;return {}}
+}
+// The child's most valuable piece that black can take for less, or for nothing.
+function danger(p){
+ if(V.k!=='c')return null;let best=null,top=90;const q={...p,t:-1,e:-1};
+ for(const a of Chess.pseudo(q))if(a.x.length){const v=Chess.worth[p.b[a.x[0]]],own=Chess.worth[-p.b[a.f]];if(v>10000||a.pr&&a.pr!==5)continue;
+  if(Chess.check(Chess.play(q,a),-1))continue;const w=v-(Chess.hits(Chess.play(q,a).b,to(a),1)?own:0);if(w>top){top=w;best=a}}
+ return best;
+}
 function match(v,foe){
  S={g:v==='p'?'c':v,v,foe,match:true};const me=enter('play');
- app.innerHTML=`<div class="bar">${btn('map','back','Буцах')}<h1>${foe?FOES[foe].n:'Хоёулаа'}</h1>${btn('undo','undo','Нүүдэл буцаах')}${btn('hint','bulb','Тусламж')}${muteBtn()}</div><div class="ask">${foe?img(FOES[foe].e):''}<span aria-live="polite"></span></div><div id="stage">${boardHtml()}<div class="under"></div></div>`;
+ app.innerHTML=`<div class="bar">${btn('map','back','Буцах')}<h1></h1>${foe?coachBtn():''}${btn('undo','undo','Нүүдэл буцаах')}${btn('hint','bulb','Тусламж')}${muteBtn()}</div><div class="ask"><i class="who"></i><span aria-live="polite"></span></div><div id="stage">${boardHtml()}<div class="under"></div></div>`;
  listen();const G=G_[S.g];begin(G.read(v==='p'?Chess.pawns.start:G.start),foe,S.g,v);
 }
 function begin(p,foe,k,v){V={k,v,foe,pre:[],hist:[],seen:{},p,b:[...p.b],done:moved};S.foe=foe;S.v=v;turn()}
@@ -771,7 +834,9 @@ const other=()=>V.foe&&V.p.t<0;
 function turn(){
  const G=G_[V.k],p=V.p;V.turn=p.t;V.list=other()?[]:G.moves(p);V.busy=!!other();V.sel=null;V.pre=[];V.b=[...p.b];draw();
  const c=G.check(p);if(c)flash(p.b.indexOf(6*p.t),'fire',99999);
- if(S.match)tell((c?'Шаг! ':'')+(V.foe?(other()?'Би бодож байна.':'Чиний ээлж.'):p.t>0?'Цагааны ээлж.':'Харын ээлж.'));
+ if(S.match)tell((c?'Шаг! ':'')+(V.foe?(other()?'Би бодож байна.':'Чиний ээлж.'):p.t>0?'Цагааны ээлж.':'Харын ээлж.'),foeFace());
+ noArrow();
+ if(coaching()&&!other()&&V.hist.length&&!c){const a=danger(p);if(a){arrowOf(a,'no');tell('Хараач! Энэ бодыг чинь идэх гэж байна.',cub(''))}}
  if(other())reply();
 }
 function result(){ // null while the game goes on, otherwise 1 white, -1 black, 0 nobody, and why
@@ -782,6 +847,27 @@ function result(){ // null while the game goes on, otherwise 1 white, -1 black, 
  return null;
 }
 async function moved(m,p,n){
+ if(coaching()&&p.t>0&&!V.sure?.has(keyOf(n))){
+  const keep=V.p;V.p=n;const over_=result();V.p=keep;
+  if(!over_){
+   const j=judge(p,m,n);
+   if(j.bad){ // stop before the other side answers, show the danger, and let the child decide
+    V.stop={m,p,n};mark(to(m),false);if(j.r)arrowOf(j.r,'no');
+    const x=j.r?.x.length?NAMES[V.k][Math.abs(n.b[j.r.x[0]])]:'',t=j.mate&&V.v!=='p'&&V.k==='c'?'Болгоомжтой! Мад болох гээд байна.':V.v==='p'&&j.mate?'Болгоомжтой! Харын хүү түрүүлэх нь.':x?`Болгоомжтой! ${x[0].toUpperCase()+x.slice(1)} чинь идэгдэнэ.`:'Илүү сайн нүүдэл байна. Хайгаад үз!';
+    tell(t,cub(''));speak(t);tone(300,0,.12,'sine');
+    $('.under').innerHTML=`<button class="main pop" data-a="back1" aria-label="Буцааж өөрөөр нүүх">${I.undo.replaceAll('#2b2a4c','#fff')}</button><button class="rnd" data-a="stay" aria-label="Ингээд үлдээх">${I.next.replaceAll('#fff','#2b2a4c')}</button>`;
+    return;
+   }
+   if(j.good){mark(to(m),true);tell(pick(GOOD),cub('happy'));const me=run;await wait(750);if(me!==run)return}
+  }
+ }
+ commit(m,p,n);
+}
+function stopped(stay){ // the child's answer to the coach's warning
+ const s=V.stop;if(!s)return;V.stop=null;$('.under').innerHTML='';noArrow();
+ if(stay){(V.sure??=new Set()).add(keyOf(s.n));commit(s.m,s.p,s.n)}else{V.last=null;turn()}
+}
+async function commit(m,p,n){
  const me=run;V.hist.push({p,seen:{...V.seen}});V.p=n;V.seen[keyOf(n)]=(V.seen[keyOf(n)]||0)+1;
  const r=result();if(r){V.busy=true;if(V.k==='c'&&G_.c.check(n))flash(n.b.indexOf(6*n.t),'fire',99999);await wait(1100);if(me===run)over(r);return}
  V.last=[m.f,to(m)];turn();
@@ -791,6 +877,7 @@ async function reply(){
  const m=think(G,p,v.foe,v.seen),n=G_[v.k].play(p,m);if(!await show(p,m,n)||v.p!==p)return;moved(m,p,n);
 }
 function undo(){
+ if(V.stop)return stopped(false);
  if(!V.hist?.length||(V.busy&&!other()))return snd.no();
  let h;do h=V.hist.pop();while(V.foe&&h.p.t<0&&V.hist.length);
  V.p=h.p;V.seen=h.seen;V.last=null;run++;$('#hand')?.remove();snd.tap();if(!S.match)S.miss++;turn();
@@ -808,21 +895,25 @@ function hint(){
  if(!V||V.busy)return;
  if(V.type==='setup'){S.miss++;return seatHint()}
  if(V.hist){if(!S.match)S.miss++;const m=think(V.v==='p'?Chess.pawns:G_[V.k],V.p,3,V.seen);if(V.pre.length){const o=options();return guide(run,o[0])}return guide(run,m)}
- S.miss++;if(V.pre.length){const o=options();return guide(run,o.find(m=>S.T.ok(m))||o[0])}guide(run);
+ if(V.pre.length){S.miss++;const o=options();return guide(run,o.find(m=>S.T.ok(m))||o[0])}
+ if(!S.hints++&&S.T.type==='one'){flash(answer().f,'can',2600);tell('Энэ бодоор бодоод үз!');return}
+ S.miss++;if(S.T.type==='one')tell('Сумыг дагаарай!');guide(run);
 }
 
 /* ---------- input ---------- */
 document.addEventListener('pointerdown',()=>{if(V)V.touched=true;$('#hand')?.remove()},true);
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+ if(a==='back1')return stopped(false);if(a==='stay')return stopped(true);
+ if(a==='coach'){save.coach=!save.coach;keep();b.outerHTML=coachBtn();snd.tap();if(!save.coach&&V?.stop)stopped(true);else if(!save.coach){noArrow()}return}
  if(a==='hint')return hint();if(a==='undo')return undo();if(a==='say')return say(S.ask);
  if(a==='mute'){save.mute=!save.mute;keep();if(save.mute)hush();b.outerHTML=muteBtn();snd.tap();return}
  snd.tap();
  if(a==='site')location.href='/kid';else if(a==='home')home();else if(a==='game')map(b.dataset.g);
  else if(a==='adult')$('#adult').showModal();else if(a==='close')$('#adult').close();
  else if(a==='map')map(S.g);else if(a==='play')play(b.dataset.g,+b.dataset.l);else if(a==='start')round();
- else if(a==='again')S.match?match(S.v,S.foe):play(S.g,S.L);
- else if(a==='next')S.L<LESSONS_[S.g].length?play(S.g,S.L+1):map(S.g);
+ else if(a==='again')S.match?match(S.v,S.foe):S.daily?daily(S.g):play(S.g,S.L);
+ else if(a==='daily')daily(b.dataset.g);else if(a==='next')!S.daily&&S.L<LESSONS_[S.g].length?play(S.g,S.L+1):map(S.g);
  else if(a==='kind'){save.pawns=b.dataset.v==='p';keep();map('c')}
  else if(a==='foe')match(b.dataset.g,+b.dataset.l);
 });
