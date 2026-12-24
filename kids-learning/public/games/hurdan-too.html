@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Хурдан тоо</title>
+<meta name="claude:search" content="1–2-р ангийн хүүхдэд зориулсан цээжээр хурдан бодох тоглоом: 10 болгож нэмэх, ижил тоо, нөхөж хасах, үржүүлэхийн хүрдийн аргыг цэгэн зургаар сураад, морьтойгоо өөрийн рекордтой уралдана. Mental arithmetic game for kids, grades 1-2.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Rubik:wght@800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b2a4c;--soft:#5f5e80;--paper:#fffdf8;--line:#e7e3f4;--grass:#3ecf8e;--sun:#ffb930;--a:#ff5d7d;--b:#3da9fc;--e:#7c5cfc;--sky:#8fd3ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:800 18px/1.35 Nunito,"Segoe UI",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+button,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+svg{display:block}
+h1,h2,.num{font-family:Rubik,Nunito,"Segoe UI",system-ui,sans-serif;font-weight:800;margin:0}
+#bg{position:fixed;inset:0;background:linear-gradient(#8fd3ff,#e8f8ff 62%)}
+#bg svg{position:absolute;bottom:0;width:100%;height:62%;min-height:300px}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.scroll{flex:1;overflow:hidden auto;-webkit-overflow-scrolling:touch}
+
+.bar{display:flex;align-items:center;gap:10px;padding:10px 12px;flex:none}
+.rnd{flex:none;width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 #2b2a4c22;transition:transform .08s,box-shadow .08s}
+.rnd:active{transform:translateY(3px);box-shadow:0 1px 0 #2b2a4c22}
+.rnd svg{width:32px;height:32px}
+.bar h1{font-size:clamp(19px,5.4vw,30px);line-height:1.1;flex:1}
+.sum{flex:none;display:flex;align-items:center;gap:5px;height:48px;padding:0 14px 0 9px;border-radius:24px;background:#fff;font-size:21px}
+.sum svg{width:28px;height:28px}
+.steps{flex:1;display:flex;gap:7px}
+.steps i{flex:1;height:16px;border-radius:8px;background:linear-gradient(var(--sun),var(--sun)) no-repeat #fff;background-size:0 100%;transition:background-size .45s}
+.steps i.on{background-size:100% 100%}
+
+/* home: a road of relay stations */
+.home{width:100%;max-width:560px;margin:0 auto;padding:0 12px 28px}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#fff;border-radius:28px;box-shadow:0 6px 0 #2b2a4c26;padding:8px 10px 10px;text-align:center;line-height:1.15;transition:transform .08s,box-shadow .08s}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 #2b2a4c26}
+.tile>svg{width:auto;height:86px;margin:0 auto 4px;max-width:100%}
+.tile.fest{background:var(--sun);box-shadow:0 6px 0 #db8a00}
+.tile:disabled{background:#ffffffa6;box-shadow:none;color:var(--soft);cursor:default}
+.tile:disabled>svg{filter:grayscale(1);opacity:.45}
+.seg{display:flex;gap:6px;margin:16px auto 4px;padding:5px;background:#ffffffb8;border-radius:26px;width:max-content}
+.seg button{padding:9px 20px;border-radius:21px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.road{position:relative;height:calc(var(--n)*150px)}
+.road>svg{position:absolute;inset:0;width:100%;height:100%}
+.st{position:absolute;width:210px;margin-left:-105px;display:grid;justify-items:center;transition:transform .1s}
+.st:active{transform:scale(.96)}
+.st .num{width:116px;height:84px;border-radius:50%;background:#fff;border:6px solid var(--c);display:grid;place-items:center;font-size:25px;white-space:nowrap;box-shadow:0 6px 0 #2b2a4c30}
+.st.cur .num{background:var(--sun);border-color:#fff;box-shadow:0 0 0 6px var(--sun),0 12px 0 #db8a00}
+.st b{background:#fff;border-radius:16px;padding:4px 12px 5px;margin-top:-7px;font-size:17px;line-height:1.15;position:relative;box-shadow:0 3px 0 #2b2a4c22}
+.st.cur b{margin-top:2px}
+.st>span{display:flex;margin-top:3px}.st>span svg{width:23px;height:23px}
+.st .me{position:absolute;top:-6px;left:50%;margin-left:66px;width:92px;pointer-events:none}
+.st.rt .me{margin-left:-158px}
+.off{filter:grayscale(1);opacity:.42}
+.adult{display:block;margin:10px auto 0;padding:12px 20px;border-radius:22px;background:#ffffffd9;font-size:16px}
+
+/* station: learn or race */
+.two{margin:auto;width:min(94vw,560px);display:grid;gap:16px;grid-template-columns:1fr 1fr;padding:14px 0}
+.two .tile{padding:18px 12px;font-size:21px}.two .tile>svg{height:110px}
+.two .tile em{display:block;font-style:normal;font-size:16px;color:var(--soft);margin-top:4px}
+.two .race{background:var(--grass);box-shadow:0 6px 0 #23a56c}.two .race em{color:var(--ink)}
+.trick{grid-column:1/-1;background:var(--paper);border-radius:28px;padding:14px 16px;text-align:center}
+.trick .num{font-size:30px}
+
+/* play */
+.play{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 12px 12px}
+.board{flex:1;min-height:0;width:100%;max-width:640px;background:var(--paper);border-radius:28px;box-shadow:0 16px 34px -18px #2b2a4c66;display:flex;flex-direction:column;align-items:center;padding:10px 12px;gap:4px}
+.tip{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;text-align:center;line-height:1.2;font-size:clamp(17px,4.7vw,23px)}
+.tip .rnd{width:44px;height:44px;border:3px solid var(--line);box-shadow:none}.tip .rnd svg{width:24px;height:24px}
+.whole{font-size:clamp(23px,6.6vw,34px);line-height:1.1;color:var(--soft)}
+.whole.won{color:#137a4c}
+.dots{flex:1;min-height:60px;width:100%;position:relative}
+.dots i{position:absolute;left:0;top:0;border-radius:50%;transition:transform .55s cubic-bezier(.3,.8,.4,1),background .3s,opacity .3s,box-shadow .3s}
+.dots i.a{background:var(--a)}.dots i.b{background:var(--b)}.dots i.e{background:var(--e)}
+.dots i.g{background:#fff;box-shadow:inset 0 0 0 2.500px #c9c3e6}
+.dots i.d{background:var(--b);opacity:.2}
+.dots i.x{background:linear-gradient(45deg,transparent 42%,#fff 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#fff 42% 58%,transparent 58%),var(--ink)}
+.dots u{position:absolute;border:3px solid #d6cff5;border-radius:14px;background:#f6f3ff}
+.eq{display:flex;align-items:center;justify-content:center;gap:.24em;font-size:clamp(34px,10.4vw,58px);line-height:1;white-space:nowrap;min-height:1.5em}
+.eq .t{font-size:.62em}
+.box{min-width:1.7em;height:1.36em;padding:0 .18em;border-radius:.3em;border:4px dashed #a596ee;background:#f3efff;display:grid;place-items:center;transition:background .15s}
+.box.ok{border:4px solid var(--grass);background:#dff8ec}
+.box.no{border:4px solid var(--a);background:#ffe3e9}
+.pad{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;max-width:520px}
+.key{height:clamp(50px,9.4vh,72px);border-radius:20px;background:#fff;font-size:30px;box-shadow:0 5px 0 #2b2a4c2e;transition:transform .06s,box-shadow .06s}
+.key:active,.key.dn{transform:translateY(4px);box-shadow:0 1px 0 #2b2a4c2e;background:#fff4d6}
+.shake{animation:shake .28s 2}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pop{animation:pop .38s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}}
+#hand{position:fixed;left:0;top:0;width:60px;height:60px;z-index:30;pointer-events:none}
+
+/* race: the sun is the clock */
+.scene{flex:1;min-height:130px;width:100%;max-width:760px;position:relative;overflow:hidden;border-radius:28px;background:linear-gradient(#7cc9fb,#dff3ff 70%);transition:background .5s}
+.scene .late{position:absolute;inset:0;background:linear-gradient(#ffb7c5,#ffe3b0 70%);opacity:0}
+.sunny{position:absolute;width:58px;height:58px;margin:-29px;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 9px #ffd23f55}
+.lay{position:absolute;left:0;right:0;background-repeat:repeat-x}
+.hills{bottom:34%;height:40%;background-size:auto 100%}
+.turf{bottom:0;height:40%;background-color:#5fcf94;background-size:auto 100%}
+.hs{position:absolute;bottom:9%;height:52%;aspect-ratio:212/190;transform:translateX(-50%);will-change:left}
+.hs svg{height:100%;width:100%}
+.hs.old{bottom:22%;height:44%;opacity:.42;filter:grayscale(1) brightness(1.5)}
+.cnt{position:absolute;left:12px;top:12px;background:#fff;border-radius:20px;padding:3px 14px;font-size:27px}
+.ask{flex:none;width:100%;max-width:640px;background:var(--paper);border-radius:28px;padding:10px;min-height:92px;display:grid;place-items:center}
+.go{display:grid;place-items:center;background:var(--grass);border-radius:30px;box-shadow:0 7px 0 #23a56c;min-width:112px;height:80px;padding:0 26px;font-size:25px}
+.go:active{transform:translateY(5px);box-shadow:0 2px 0 #23a56c}
+.go svg{width:50px;height:50px}
+.leg{animation:leg .42s linear infinite;animation-play-state:var(--run,paused)}
+.l2{animation-delay:-.21s}.l3{animation-delay:-.1s}.l4{animation-delay:-.31s}
+@keyframes leg{0%,100%{transform:rotate(34deg)}50%{transform:rotate(-36deg)}}
+.bod{animation:bod .42s ease-in-out infinite;animation-play-state:var(--run,paused)}
+@keyframes bod{50%{transform:translateY(-7px)}}
+
+/* finish, stable, parents */
+.end{margin:auto;width:min(94vw,470px);background:var(--paper);border-radius:30px;text-align:center;padding:16px 16px 24px;display:grid;justify-items:center;gap:12px}
+.end>svg.hr{height:128px;width:auto}
+.st3{display:flex;gap:4px}.st3 svg{width:54px;height:54px}
+.big{font-size:27px;line-height:1.2}
+.lanes{width:100%;display:grid;gap:7px;text-align:left}
+.lanes div{height:42px;border-radius:21px;background:#efecf8;overflow:hidden}
+.lanes span{display:flex;align-items:center;justify-content:space-between;gap:8px;height:100%;min-width:104px;border-radius:21px;padding:0 16px;background:#cfc9e6}
+.lanes .now span{background:var(--sun)}
+.facts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.facts span{background:#e6f5ff;border-radius:16px;padding:6px 14px;font-size:21px;white-space:nowrap}
+.new{display:flex;align-items:center;gap:12px;background:#fff4d6;border-radius:24px;padding:8px 16px}
+.new svg{height:74px;width:auto}
+.acts{display:flex;gap:14px;align-items:center;margin-top:4px}
+.acts .rnd{width:68px;height:68px;border:3px solid var(--line)}
+.all{max-width:760px;margin:0 auto;padding:6px 14px 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.all .tile.on{box-shadow:0 0 0 6px var(--sun)}
+.all small{display:flex;justify-content:center;align-items:center;gap:4px;font-size:18px}.all small svg{width:20px;height:20px}
+.all .tile:disabled>svg{filter:brightness(0);opacity:.2}
+.bit{position:fixed;width:14px;height:14px;border-radius:4px;z-index:40;pointer-events:none}
+dialog{border:0;border-radius:28px;background:var(--paper);color:var(--ink);padding:22px;width:min(94vw,560px);max-height:88vh;overflow:auto;font-weight:800;line-height:1.5;font-size:17px;-webkit-user-select:text;user-select:text}
+dialog::backdrop{background:#2b2a4c80}
+dialog h2{font-size:23px;margin-bottom:8px}dialog h2:focus{outline:0}dialog h3{font-size:18px;margin:16px 0 4px}dialog p{margin:0 0 10px}
+dialog select{width:100%;min-height:48px;border-radius:14px;border:3px solid var(--line);background:#fff;padding:0 10px}
+dialog table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.3}
+dialog td,dialog th{padding:7px 6px 7px 0;border-top:2px solid var(--line);text-align:left;vertical-align:top}
+dialog button{background:var(--e);color:#fff;border-radius:18px;padding:12px 26px;box-shadow:0 5px 0 #5a3bd6;margin-top:12px}
+@media(max-width:359px){.bar{gap:6px;padding:8px}.rnd{width:48px;height:48px}.st{width:170px;margin-left:-85px}.st b{font-size:15px}.key{font-size:26px}}
+@media(max-height:480px) and (orientation:landscape){
+ .bar{padding:6px 12px}.rnd{width:46px;height:46px}
+ .play{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto 1fr;gap:8px 14px;align-items:stretch}
+ .play .board,.play .scene{grid-column:1;grid-row:1/3;height:100%;min-height:0}
+ .play .ask{grid-column:2;grid-row:1;min-height:70px;padding:4px}
+ .play .pad{grid-column:2;grid-row:2;align-self:center}
+ .learn .pad{grid-row:1/3}
+ .eq{font-size:32px}.tip{min-height:36px;font-size:16px}.whole{font-size:21px}
+ .two{padding:4px 0;gap:10px}.two .tile{padding:8px}.two .tile>svg{height:64px}.trick{padding:6px}
+ .end{grid-template-columns:auto auto;width:auto;column-gap:22px}.end>svg.hr{height:90px}
+}
+@media(prefers-reduced-motion:reduce){.leg,.bod,.pop,.shake{animation:none}.dots i{transition:none}}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"><svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice"><path d="M0 210 170 70l110 95L430 40l190 165 150-105 200 130 170-150 300 160v300H0z" fill="#b5c9f7"/><path d="M430 40l46 40-30-6-20 16-24-20zM170 70l34 30-22-4-18 12-14-14zM1140 80l40 28-26-4-20 14-18-16z" fill="#fff" opacity=".85"/><path d="M0 250c220-70 430-60 700 0s520 40 740-30v300H0z" fill="#8fdcb0"/><path d="M0 320c260-80 520-20 760 10s460-10 680-60v250H0z" fill="#5fcf94"/><path d="M0 420c300-70 620-40 860-10s420 0 580-40v150H0z" fill="#3fbd7d"/></svg></div>
+<div id="app"></div>
+<dialog id="adult" aria-labelledby="adh"></dialog>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const app=$('#app'),rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)],range=n=>[...Array(n).keys()];
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- save: one per child on this device ---------- */
+// From the child's home page: p = profile, g = grade, w = how far the child has got in the maths lessons.
+const url=new URLSearchParams(location.search),KID=(url.get('p')||'').replace(/[^\w-]/g,''),KEY='hurdan-too'+(KID?'-'+KID:'');
+const GRADE=url.get('g')==='2'?2:1,WEEK=Number(url.get('w'))||0,PER=5,RACE=60000,NEED=.8;
+const save={st:{},best:{},run:{},weak:{},acc:{},horse:0,pin:'',mute:false};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')for(const k in save)if(typeof s[k]===typeof save[k]&&s[k]!==null)save[k]=s[k]}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}};
+const starsOf=id=>(save.st[id]||[]).filter(Boolean).length,total=()=>WAYS.reduce((s,w)=>s+starsOf(w.id),0);
+const horseCount=t=>Math.min(HORSES.length,1+Math.floor(t/PER));
+
+/* ---------- sound and speech ---------- */
+let ac;
+function tone(f,t=0,d=.18,type='triangle',v=.16){
+ if(save.mute)return;
+ try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
+ const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.012);g.gain.exponentialRampToValueAtTime(.0008,s+d);
+ o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d+.02)}catch{}
+}
+const snd={tap:()=>tone(520,0,.08),ok:()=>[523,659,784].forEach((f,i)=>tone(f,i*.08,.22)),no:()=>{tone(210,0,.16,'sine');tone(170,.12,.2,'sine')},win:()=>[392,523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.32))};
+let server=false,audio;
+const mnVoice=()=>window.speechSynthesis?speechSynthesis.getVoices().find(v=>/^mn/i.test(v.lang)):null;
+const canSpeak=()=>!!mnVoice()||server;
+const voiceReady=()=>{const b=$('#say');if(b)b.hidden=!canSpeak()};
+if(window.speechSynthesis)speechSynthesis.addEventListener?.('voiceschanged',voiceReady);
+if(KID&&location.protocol.startsWith('http'))fetch('/api/tts?check=1').then(r=>r.json()).then(r=>{server=!!r.ok;voiceReady()}).catch(()=>{});
+function hush(){window.speechSynthesis?.cancel();audio?.pause()}
+function say(t){
+ hush();const v=mnVoice();
+ if(v){const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.88;speechSynthesis.speak(u)}
+ else if(server){audio=new Audio('/api/tts?voice=female&text='+encodeURIComponent(t));audio.play().catch(()=>{})}
+}
+const autoRead=()=>{try{return localStorage.getItem('auto-read')!=='off'}catch{return true}};
+const hoof=()=>[0,.09,.18].forEach((t,i)=>tone([190,150,170][i],t,.06,'sine',.2));
+
+/* ---------- drawings ---------- */
+const svg=(d,x='')=>`<svg viewBox="0 0 48 48" aria-hidden="true" ${x}>${d}</svg>`,ln=(d,c='#2b2a4c',w=6)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const I={
+ star:svg('<path d="M24 3.5c1.6 0 2.7 1 3.4 2.5l4.500 9.300 10.200 1.500c3.300.500 4.500 4 2.200 6.300l-7.400 7.200 1.700 10.200c.600 3.200-2.700 5.500-5.500 4L24 39.700l-9.100 4.800c-2.800 1.500-6.100-.800-5.500-4l1.700-10.200-7.400-7.200c-2.300-2.300-1.100-5.800 2.200-6.300l10.200-1.500L20.600 6c.700-1.500 1.800-2.500 3.400-2.500z" fill="#ffb930"/>'),
+ home:svg('<path d="M24 6 5 23h5v17q0 2 2 2h24q2 0 2-2V23h5z" fill="#7c5cfc"/><rect x="19" y="27" width="10" height="15" rx="3" fill="#fff"/>'),
+ back:svg(ln('M30 9 15 24l15 15')),next:svg(ln('M10 24h27M26 12l12 12-12 12','#fff',7)),again:svg(ln('M38 24a14 14 0 1 1-4-10M35 5v10H25')),
+ on:svg('<path d="M6 18h8l12-10v32L14 30H6z" fill="#2b2a4c"/>'+ln('M33 17q5 7 0 14M39 11q9 13 0 26','#2b2a4c',4)),
+ off:svg('<path d="M6 18h8l12-10v32L14 30H6z" fill="#2b2a4c"/>'+ln('M33 18l10 12M43 18 33 30','#ff5d7d',5)),
+ bulb:svg('<path d="M24 4a14 14 0 0 0-8 25q2 2 2 5h12q0-3 2-5a14 14 0 0 0-8-25z" fill="#ffb930"/><path d="M18 37h12M20 43h8" stroke="#2b2a4c" stroke-width="4" stroke-linecap="round"/>'),
+ talk:svg('<path d="M8 8h32q4 0 4 4v18q0 4-4 4H24l-10 9v-9H8q-4 0-4-4V12q0-4 4-4z" fill="#7c5cfc"/><path d="M13 17h22M13 25h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'),
+ hand:'<svg viewBox="0 0 48 48"><path d="M17 5q4 0 4 4v13l14 4q6 2 5 8l-2 9H19L8 30q-2-4 2-5l3 2V9q0-4 4-4z" fill="#fff" stroke="#2b2a4c" stroke-width="3" stroke-linejoin="round"/></svg>'
+};
+// Цоохор, the site's snow-leopard cub (same drawing as components/Mascot.tsx).
+function cub(m){
+ const arm=m==='happy'?'<path d="M58 138C40 130 30 114 32 102M122 138c18-8 28-24 26-36" stroke="#4a78f0" stroke-width="17" stroke-linecap="round" fill="none"/><g fill="#fff" stroke="#aab2d1" stroke-width="2"><circle cx="32" cy="98" r="11"/><circle cx="148" cy="98" r="11"/></g>':'<path d="M56 138c-10 8-14 20-12 30M124 138c10 8 14 20 12 30" stroke="#4a78f0" stroke-width="16" stroke-linecap="round" fill="none"/><g fill="#fff" stroke="#aab2d1" stroke-width="2"><circle cx="44" cy="172" r="10"/><circle cx="136" cy="172" r="10"/></g>';
+ const eyes=m==='happy'?'<path d="M55 76c4-9 16-9 20 0M105 76c4-9 16-9 20 0" stroke="#2b2a4c" stroke-width="5" stroke-linecap="round" fill="none"/>':'<g fill="#2b2a4c"><ellipse cx="65" cy="74" rx="10" ry="12"/><ellipse cx="115" cy="74" rx="10" ry="12"/></g><g fill="#fff"><circle cx="68" cy="69" r="4"/><circle cx="118" cy="69" r="4"/></g>';
+ return `<svg viewBox="0 0 180 200" aria-hidden="true"><ellipse cx="90" cy="192" rx="46" ry="7" fill="#2b2a4c" opacity=".14"/><path d="M122 172c26 4 40-14 34-34-3-10 8-14 11-4 9 30-12 58-46 52z" fill="#eceffa" stroke="#aab2d1" stroke-width="2"/><path d="M58 126c-12 18-16 42-12 60 14 8 74 8 88 0 4-18 0-42-12-60z" fill="#4a78f0"/><path d="M48 158c26 8 58 8 84 0v11c-26 8-58 8-84 0z" fill="#ffb930"/>${arm}<circle cx="46" cy="32" r="17" fill="#c3cae3"/><circle cx="46" cy="33" r="9" fill="#ffb3c4"/><circle cx="134" cy="32" r="17" fill="#c3cae3"/><circle cx="134" cy="33" r="9" fill="#ffb3c4"/><path d="M90 16c42 0 62 26 62 58 0 34-28 54-62 54S28 108 28 74c0-32 20-58 62-58z" fill="#f3f5fc" stroke="#aab2d1" stroke-width="2"/><g fill="none" stroke="#8b92b8" stroke-width="3"><circle cx="62" cy="40" r="5"/><circle cx="80" cy="32" r="6"/><circle cx="100" cy="32" r="5"/><circle cx="118" cy="40" r="5"/><circle cx="48" cy="62" r="4"/><circle cx="132" cy="62" r="4"/></g><g fill="#ffb3c4" opacity=".8"><ellipse cx="50" cy="92" rx="10" ry="6.500"/><ellipse cx="130" cy="92" rx="10" ry="6.500"/></g>${eyes}<ellipse cx="90" cy="100" rx="24" ry="17" fill="#fff"/><path d="M82 90h16c2 0 3 2 1 4l-6 6c-2 2-4 2-6 0l-6-6c-2-2-1-4 1-4z" fill="#ff7d9c"/>${m==='happy'?'<path d="M76 103c4 16 24 16 28 0z" fill="#c23a5c" stroke="#2b2a4c" stroke-width="3" stroke-linejoin="round"/>':'<path d="M80 105c3 5 8 5 10 0 2 5 7 5 10 0" stroke="#2b2a4c" stroke-width="3.500" stroke-linecap="round" fill="none"/>'}</svg>`;
+}
+// Horses by their Mongolian coat names: body, mane, patches.
+const HORSES=[['Зээрд','#e0703a','#b34a1c'],['Шарга','#f6c765','#fff1cf'],['Хээр','#a9603a','#35231f'],['Саарал','#dfe3ee','#9aa2bd'],['Халиун','#d9b27c','#4a3428'],['Хүрэн','#7c4632','#54291c'],['Бор','#a7a6b6','#5f5e74'],['Хар','#45455f','#26263c'],['Алаг','#fffaf0','#8a4a2c','#b4643a']];
+const head=cub('look').replace(/<svg[^>]*>|<\/svg>/g,'').replace(/^.*?(<circle cx="46" cy="32")/s,'$1');
+function horse(i=save.horse,rider=true){
+ const [,c,m,p]=HORSES[i],far=`style="filter:brightness(.82)"`;
+ const leg=(x,y,n,f='')=>`<g transform="translate(${x} ${y})" ${f}><g class="leg l${n}"><path d="M0-6v44" stroke="${c}" stroke-width="17" stroke-linecap="round"/><path d="M-1 42h7" stroke="#2b2a4c" stroke-width="15" stroke-linecap="round"/></g></g>`;
+ return `<svg class="hr" viewBox="0 -34 212 190" aria-hidden="true">${leg(66,98,2,far)}${leg(134,98,3,far)}<g class="bod"><path d="M44 74C20 66 6 84 10 118c10-4 14-10 16-18 2 8 0 14-4 20 18-6 26-22 26-40z" fill="${m}"/><path d="M36 82c0-22 16-31 38-31h42c12 0 20-5 27-17l9-16c9-13 27-13 34-2l15 25c6 11-1 20-13 19l-14-1c-5 0-8 3-9 9-3 24-13 42-38 42H70c-22 0-34-10-34-28z" fill="${c}"/>${p?`<path d="M60 52h34c4 22-12 36-26 32-10-3-14-18-8-32zM128 74c12-6 26 2 24 16-3 12-14 18-24 18-10-8-10-28 0-34z" fill="${p}"/>`:''}<path d="M160 9l1-17c9 2 14 8 15 16z" fill="${c}"/><path d="M160 6c-16-4-24 8-30 20-6 11-14 18-26 22 10 10 28 8 38-4 8-10 12-26 18-38z" fill="${m}"/><path d="M160-2c8 0 14 6 13 17-8 0-15-6-13-17z" fill="${m}"/><circle cx="178" cy="26" r="5" fill="#2b2a4c"/><circle cx="179.600" cy="24.400" r="1.700" fill="#fff"/><circle cx="198" cy="44" r="2.600" fill="#2b2a4c" opacity=".6"/><path d="M178 56q8 2 13-2" stroke="#2b2a4c" stroke-width="2.600" fill="none" stroke-linecap="round" opacity=".6"/><path d="M50 84c2-12 10-18 24-18h34" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>${rider?`<path d="M72 52q24-8 48 0l4 20q-28 8-56 0z" fill="#ffb930"/><path d="M80 58c-2-22 4-34 16-34s20 12 18 34q-17 6-34 0z" fill="#4a78f0"/><path d="M80 46q17 6 35 0" stroke="#ffb930" stroke-width="6" fill="none"/><path d="M104 38q12 8 22 6" stroke="#4a78f0" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M92 58q2 16 10 24" stroke="#4a78f0" stroke-width="11" stroke-linecap="round" fill="none"/><g transform="translate(62 -34) scale(.4)">${head}</g>`:''}</g>${leg(56,100,1)}${leg(144,100,4)}</svg>`;
+}
+const FEST='<svg viewBox="0 0 120 90" aria-hidden="true"><path d="M8 84C22 50 40 34 60 26c20 8 38 24 52 58z" fill="#fff"/><path d="M46 84c0-26 6-44 14-58 8 14 14 32 14 58z" fill="#3da9fc"/><path d="M26 56q8-12 16-8t2 14-10 8 0 12M94 56q-8-12-16-8t-2 14 10 8 0 12" fill="none" stroke="#3da9fc" stroke-width="4" stroke-linecap="round"/><path d="M60 28V4" stroke="#2b2a4c" stroke-width="4" stroke-linecap="round"/><path d="M60 5h24l-7 7 7 7H60z" fill="#ff5d7d"/></svg>';
+const FRAME='<svg viewBox="0 0 120 90" aria-hidden="true"><rect x="5" y="20" width="110" height="50" rx="12" fill="#f6f3ff" stroke="#b9aef5" stroke-width="4"/>'+[0,1,2,3,4,5,6,7,8,9].map(i=>`<circle cx="${20+i%5*20}" cy="${34+(i>4?22:0)}" r="8" fill="${i<8?'#ff5d7d':'#3da9fc'}"/>`).join('')+'</svg>';
+
+/* ---------- the methods ----------
+ A question is {a,b,f}. ask() is what the child sees, with _ for the empty box; steps() breaks it up;
+ dots(k) is the picture after k steps: the same dots every time, so they slide to their new places. */
+const R=(lo,hi)=>lo+rand(hi-lo+1),dot=(x,y,c)=>({x,y,c});
+// The second ten-frame goes below the first on a tall screen, beside it on a wide one.
+let tall=false;
+const ten=i=>i<10?[i%5,Math.floor(i/5)]:tall?[i%5,2.5+Math.floor((i-10)/5)]:[5.7+i%5,Math.floor((i-10)/5)];
+const F1={w:5,h:2,box:[[0,0,5,2]]},F2=()=>tall?{w:5,h:4.5,box:[[0,0,5,2],[0,2.5,5,2]]}:{w:10.7,h:2,box:[[0,0,5,2],[5.7,0,5,2]]};
+const grid=(m,n,col)=>({w:n,h:m,box:[],d:range(m*n).map(i=>dot(i%n,Math.floor(i/n),col(Math.floor(i/n),i%n)))});
+const col=(x,j)=>[x+Math.floor(j/10),j%10];
+const plus=(x,y,f)=>f?[y,x]:[x,y];
+const T=(eq,ans,t)=>({eq,ans,t});
+// Two numbers as columns of ten; k=1 brings the tens together, k=2 the ones.
+function columns(a,b,k){
+ const A=Math.floor(a/10),B=Math.floor(b/10),x=a%10,y=b%10,d=[];
+ for(let i=0;i<A*10;i++)d.push(dot(...col(0,i),'a'));
+ for(let i=0;i<B*10;i++)d.push(dot(...col(k?A:A+2.2,i),'b'));
+ const ones=k?A+B+.6:A+.2,far=k?ones+1.2:A+B+2.4;
+ for(let i=0;i<x;i++)d.push(dot(...col(ones,i),'a'));
+ for(let i=0;i<y;i++)d.push(dot(...(k>1?col(ones,x+i):col(far,i)),'b'));
+ return {w:A+B+3.4,h:10,box:[],d};
+}
+const tableGen=ms=>()=>({a:pick(ms),b:R(2,9),f:rand(2)});
+const times=o=>o.f?`${o.b} × ${o.a} = _`:`${o.a} × ${o.b} = _`;
+const HALF={20:'20-ийн',40:'40-ийн',60:'60-ын',80:'80-ын'};
+const WAYS=[
+ {id:'bonds',g:1,w:5,name:'10-ын найз',ex:'7 + 3',c:'#ff5d7d',gen:()=>({a:R(1,9),b:0}),ask:o=>`${o.a} + _ = 10`,ans:o=>10-o.a,
+  steps:o=>[T(`${o.a} + _ = 10`,10-o.a,'10 болоход хэд дутуу байна?')],
+  dots:(o,k)=>({...F1,d:range(10).map(i=>dot(...ten(i),i<o.a?'a':k?'b':'g'))})},
+ {id:'add10',g:1,w:9,name:'Их тооноос эхэл',ex:'2 + 6',c:'#ffae1a',gen(){const a=R(3,8);return {a,b:R(1,Math.min(a-1,10-a)),f:rand(3)?1:0}},ask:o=>plus(o.a,o.b,o.f).join(' + ')+' = _',ans:o=>o.a+o.b,
+  steps:o=>[T(`${o.a} + ${o.b} = _`,o.a+o.b,'Их тооноосоо эхэлж нэм.')],
+  dots:o=>({...F1,d:range(o.a+o.b).map(i=>dot(...ten(i),i<o.a?'a':'b'))})},
+ {id:'sub10',g:1,w:11,name:'Нөхөж хасъя',ex:'8 − 5',c:'#2fbf80',gen(){const a=R(4,10);return {a,b:R(Math.ceil(a/2),a-1)}},ask:o=>`${o.a} − ${o.b} = _`,ans:o=>o.a-o.b,
+  steps:o=>[T(`${o.b} + _ = ${o.a}`,o.a-o.b,`${o.b} дээр хэдийг нэмбэл ${o.a} болох вэ?`),T(`${o.a} − ${o.b} = _`,o.a-o.b,'Нэмсэн тоо чинь хариу нь.')],
+  dots:(o,k)=>({...F1,d:range(o.a).map(i=>dot(...ten(i),i<o.b?'a':k?'b':'g'))})},
+ {id:'make10',g:1,w:16,name:'10 болгоё',ex:'8 + 5',c:'#3da9fc',gen(){const a=R(7,9);return {a,b:R(11-a,Math.min(a,8)),f:rand(2)}},ask:o=>plus(o.a,o.b,o.f).join(' + ')+' = _',ans:o=>o.a+o.b,
+  steps:o=>[T(`${o.a} + _ = 10`,10-o.a,'Эхлээд 10 болго.'),T(`10 + ${o.a+o.b-10} = _`,o.a+o.b,'Үлдсэнийг нь нэм.')],
+  dots:(o,k)=>({...F2(),d:[...range(o.a).map(i=>dot(...ten(i),'a')),...range(o.b).map(j=>dot(...ten(k?o.a+j:10+j),'b'))]})},
+ {id:'nine',g:1,w:16,name:'9-ийг нэмье',ex:'7 + 9',c:'#7c5cfc',gen:()=>({a:R(2,9),b:9}),ask:o=>`${o.a} + 9 = _`,ans:o=>o.a+9,
+  steps:o=>[T(`${o.a} + 10 = _`,o.a+10,'9-ийн оронд 10-ыг нэм.'),T(`${o.a+10} − 1 = _`,o.a+9,'Нэгийг илүү нэмсэн. Буцааж хас.')],
+  dots:(o,k)=>({...F2(),d:[...range(9).map(i=>dot(...ten(i),'b')),dot(...ten(9),['e','x','g'][k]),...range(o.a).map(i=>dot(...ten(10+i),'a'))]})},
+ {id:'doubles',g:1,w:17,name:'Ижил тоо',ex:'6 + 7',c:'#ff8440',gen(){const a=R(3,9);return {a,b:a<9&&rand(3)?a+1:a,f:rand(2)}},ask:o=>plus(o.a,o.b,o.f).join(' + ')+' = _',ans:o=>o.a+o.b,
+  steps:o=>[T(`${o.a} + ${o.a} = _`,o.a*2,'Ижил тоонуудыг нэм.'),...(o.b>o.a?[T(`${o.a*2} + 1 = _`,o.a*2+1,'Дээр нь 1-ийг нэм.')]:[])],
+  dots:(o,k)=>({w:o.b,h:2,box:[],d:[...range(o.a).map(i=>dot(i,0,'a')),...range(o.a).map(i=>dot(i,1,'b')),...(o.b>o.a?[dot(o.a,1,k?'e':'g')]:[])]})},
+ {id:'sub20',g:1,w:17,name:'10-аар дамжъя',ex:'13 − 9',c:'#19b5c2',gen(){const b=R(6,9);return {a:R(11,Math.min(b+9,16)),b}},ask:o=>`${o.a} − ${o.b} = _`,ans:o=>o.a-o.b,
+  steps:o=>[T(`${o.b} + _ = 10`,10-o.b,'Эхлээд 10 хүртэл нэм.'),T(`10 + _ = ${o.a}`,o.a-10,`Одоо ${o.a} хүртэл нэм.`),T(`${10-o.b} + ${o.a-10} = _`,o.a-o.b,'Нэмсэн хоёр тоогоо нийлүүл.')],
+  dots:(o,k)=>({...F2(),d:range(o.a).map(i=>dot(...ten(i),i<o.b?'a':i<10?(k?'b':'g'):k>1?'b':'g'))})},
+ {id:'tens',g:1,w:25,name:'Аравтаа нэмье',ex:'34 + 25',c:'#f07fd8',gen(){const x=R(1,8),y=R(1,9-x),p=R(1,5),r=R(1,Math.min(4,8-p));return {a:p*10+x,b:r*10+y}},ask:o=>`${o.a} + ${o.b} = _`,ans:o=>o.a+o.b,steps:splitSteps,dots:(o,k)=>columns(o.a,o.b,k)},
+ {id:'near',g:2,w:1,name:'Бүхэл аравт болгоё',ex:'39 + 25',c:'#ff5d7d',gen:()=>({a:R(1,5)*10+(rand(3)?9:8),b:R(1,3)*10+R(2,9)}),ask:o=>`${o.a} + ${o.b} = _`,ans:o=>o.a+o.b,
+  steps(o){const d=10-o.a%10;return [T(`${o.a+d} + ${o.b} = _`,o.a+d+o.b,'Ойрын бүхэл аравтаар бод.'),T(`${o.a+d+o.b} − ${d} = _`,o.a+o.b,`${d===1?'1-ийг':'2-ыг'} илүү нэмсэн. Буцааж хас.`)]},
+  dots(o,k){const A=Math.ceil(o.a/10),B=Math.floor(o.b/10);return {w:A+B+2.2,h:10,box:[],d:[...range(o.a).map(i=>dot(...col(0,i),'a')),...range(A*10-o.a).map(i=>dot(...col(0,o.a+i),['e','x','g'][k])),...range(o.b).map(i=>dot(...col(A+.6+(i>=B*10?.4:0),i),'b'))]}}},
+ {id:'x2',g:2,w:5,name:'2 дахин',ex:'2 × 7',c:'#ffae1a',gen:tableGen([2]),ask:times,ans:o=>o.a*o.b,steps:o=>[T(`${o.b} + ${o.b} = _`,o.b*2,'Ижил тоог хоёр удаа нэм.')],dots:o=>grid(2,o.b,r=>r?'b':'a')},
+ {id:'x5',g:2,w:6,name:'10-ын хагас',ex:'5 × 8',c:'#2fbf80',gen:tableGen([5,5,5,10]),ask:times,ans:o=>o.a*o.b,
+  steps:o=>o.a===10?[T(`10 × ${o.b} = _`,o.b*10,'Тооныхоо ард 0 бич.')]:o.b%2?[T(`5 × ${o.b-1} = _`,5*(o.b-1),'Эхлээд нэгээр цөөнийг бод.'),T(`${5*(o.b-1)} + 5 = _`,5*o.b,'Дахиад нэг 5-ыг нэм.')]:[T(`10 × ${o.b} = _`,o.b*10,'Эхлээд 10 дахин ав.'),T(`${HALF[o.b*10]} хагас = _`,o.b*5,'Хагасыг нь ол.')],
+  dots:(o,k)=>o.a===10?grid(10,o.b,()=>'a'):o.b%2?grid(5,o.b,(r,c)=>c<o.b-1?'a':k?'e':'g'):grid(10,o.b,r=>r<5?'a':k?'d':'b')},
+ {id:'x48',g:2,w:12,name:'Давхарлая',ex:'4 × 7',c:'#3da9fc',gen:tableGen([4,8]),ask:times,ans:o=>o.a*o.b,
+  steps(o){const h=o.a/2*o.b;return [T(`${o.a/2} × ${o.b} = _`,h,`Эхлээд ${o.a/2} дахин ав.`),T(`${h} + ${h} = _`,h*2,'Гарсан тоогоо 2 дахин ав.')]},dots:(o,k)=>grid(o.a,o.b,r=>r<o.a/2?'a':k?'b':'g')},
+ {id:'x369',g:2,w:13,name:'Хөрш хүрдээс',ex:'9 × 7',c:'#7c5cfc',gen:tableGen([3,6,9]),ask:times,ans:o=>o.a*o.b,
+  steps(o){const n=o.b;return o.a===9?[T(`10 × ${n} = _`,10*n,'Эхлээд 10 дахин ав.'),T(`${10*n} − ${n} = _`,9*n,'Нэг мөр илүү байна. Буцааж хас.')]:[T(`${o.a-1} × ${n} = _`,(o.a-1)*n,`Эхлээд ${o.a-1} дахин ав.`),T(`${(o.a-1)*n} + ${n} = _`,o.a*n,'Дахиад нэг мөр нэм.')]},
+  dots:(o,k)=>o.a===9?grid(10,o.b,r=>r<9?'a':['e','x','g'][k]):grid(o.a,o.b,r=>r<o.a-1?'a':k?'e':'g')},
+ {id:'x7',g:2,w:14,name:'5 ба 2 болгоё',ex:'7 × 8',c:'#ff8440',gen:tableGen([7]),ask:times,ans:o=>o.a*o.b,
+  steps:o=>[T(`5 × ${o.b} = _`,5*o.b,'Эхлээд 5 мөрийг бод.'),T(`2 × ${o.b} = _`,2*o.b,'Одоо үлдсэн 2 мөрийг бод.'),T(`${5*o.b} + ${2*o.b} = _`,7*o.b,'Хоёуланг нь нийлүүл.')],dots:(o,k)=>grid(7,o.b,r=>r<5?'a':k?'b':'g')},
+ {id:'div',g:2,w:14,name:'Үржүүлж хуваая',ex:'42 ÷ 7',c:'#19b5c2',gen:()=>({a:R(2,9),b:R(2,9)}),ask:o=>`${o.a*o.b} ÷ ${o.a} = _`,ans:o=>o.b,
+  steps:o=>[T(`${o.a} × _ = ${o.a*o.b}`,o.b,`${o.a} мөрөнд нийт ${o.a*o.b} байна. Нэг мөрөнд хэд вэ?`),T(`${o.a*o.b} ÷ ${o.a} = _`,o.b,'Олсон тоо чинь хариу нь.')],dots:o=>grid(o.a,o.b,r=>r%2?'b':'a')},
+ {id:'double',g:2,w:18,name:'Задалж 2 дахин ав',ex:'2 × 24',c:'#f07fd8',gen(){const p=R(1,4),x=p<4&&rand(3)?R(1,9):R(1,4);return {a:p*10+x,b:p*10+x}},ask:o=>`2 × ${o.a} = _`,ans:o=>o.a*2,steps:splitSteps,dots:(o,k)=>columns(o.a,o.b,k)}
+];
+function splitSteps({a,b}){const A=Math.floor(a/10)*10,B=Math.floor(b/10)*10,x=a%10,y=b%10;return [T(`${A} + ${B} = _`,A+B,'Аравтуудыг нэм.'),T(`${x} + ${y} = _`,x+y,'Нэгжүүдийг нэм.'),T(`${A+B} + ${x+y} = _`,a+b,'Хоёуланг нь нийлүүл.')]}
+const wayOf=id=>WAYS.find(w=>w.id===id);
+const keyOf=(w,o)=>w.ask(o);
+const full=(eq,ans)=>eq.replace('_',ans);
+const eqHtml=eq=>eq.split(' ').map(p=>p==='_'?'<span class="box" data-a="clear"></span>':`<span ${/[а-я]/.test(p)?'class="t"':''}>${p}</span>`).join('');
+function spoken(eq){
+ let m;if(m=eq.match(/^(\d+) \+ _ = (\d+)$/))return `${m[1]} дээр хэдийг нэмбэл ${m[2]} болох вэ?`;
+ if(m=eq.match(/^(\d+) × _ = (\d+)$/))return `Хэдийг ${m[1]} дахин авбал ${m[2]} болох вэ?`;
+ return eq.replace(' + ',' нэмэх нь ').replace(' − ',' хасах нь ').replace(' × ',' үржүүлэх нь ').replace(' ÷ ',' хуваах нь ').replace(' = _',' хэд вэ?');
+}
+
+/* ---------- screens ---------- */
+let run=0,S=null,redraw=null,grade=GRADE;     // run changes with every screen, so late timers know to stop
+const enter=()=>{run++;S=null;redraw=null;hush();$('#hand')?.remove();return run};
+const btn=(a,i,l)=>`<button class="rnd" data-a="${a}" aria-label="${l}">${I[i]}</button>`;
+const muteBtn=()=>btn('mute',save.mute?'off':'on',save.mute?'Дуу нээх':'Дуу хаах');
+const row3=id=>range(3).map(i=>(save.st[id]||[])[i]?I.star:I.star.replace('<svg ','<svg class="off" ')).join('');
+// The station that goes with the lesson the child is on now; a parent can set it by hand.
+function current(g){
+ const pin=wayOf(save.pin);if(pin&&pin.g===g)return pin;
+ const list=WAYS.filter(w=>w.g===g),seen=g<GRADE?list:g>GRADE?list.slice(0,1):list.filter(w=>w.w<=WEEK),fresh=w=>starsOf(w.id)<2;
+ if(!seen.length)return list[0];
+ const last=seen.at(-1).w;
+ return seen.find(w=>w.w===last&&fresh(w))||seen.find(fresh)||list.find(fresh)||seen.at(-1);
+}
+const learned=g=>WAYS.filter(w=>w.g===g&&(save.st[w.id]||[])[0]);
+const X=[28,70,60,27,36,72,58,30];
+function home(){
+ enter();const t=total(),list=WAYS.filter(w=>w.g===grade),cur=current(grade),fest=learned(grade).length>1,best=save.best['mix'+grade];
+ const pt=i=>`${X[i]} ${i*150+62}`;
+ const road='M'+pt(0)+list.slice(1).map((_,i)=>`C${X[i]} ${i*150+140} ${X[i+1]} ${i*150+134} ${pt(i+1)}`).join('');
+ app.innerHTML=`<div class="bar">${KID?btn('site','home','Сайт руу буцах'):''}<h1>Хурдан тоо</h1><span class="sum num">${I.star}${t}</span>${muteBtn()}</div>
+ <div class="scroll"><div class="home"><div class="top"><button class="tile" data-a="stable">${horse(save.horse,false)}Миний адуу</button><button class="tile fest" data-a="fest" ${fest?'':'disabled'}>${FEST}${fest?'Наадам'+(best?`: ${best}`:''):'Наадам: 2 арга сур'}</button></div>
+ <div class="seg" role="group" aria-label="Анги">${[1,2].map(g=>`<button data-a="grade" data-g="${g}" aria-pressed="${g===grade}">${g}-р анги</button>`).join('')}</div>
+ <div class="road" style="--n:${list.length}"><svg viewBox="0 0 100 ${list.length*150}" preserveAspectRatio="none" aria-hidden="true"><path d="${road}" fill="none" stroke="#f3dcae" stroke-width="30" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${road}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 15" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+ ${list.map((w,i)=>`<button class="st ${w===cur?'cur':''} ${X[i]>50?'rt':''}" style="left:${X[i]}%;top:${i*150+20}px;--c:${w.c}" data-a="way" data-w="${w.id}"><span class="num">${w.ex}</span><b>${w.name}</b><span role="img" aria-label="${starsOf(w.id)} од">${row3(w.id)}</span>${w===cur?`<i class="me">${horse()}</i>`:''}</button>`).join('')}</div>
+ <button class="adult" data-a="adult">Эцэг эхэд</button></div></div>`;
+ const c=$('.st.cur'),s=$('.scroll');const y=c.offsetTop+$('.road').offsetTop;if(y+150>s.clientHeight)s.scrollTop=y-s.clientHeight*.45;
+}
+function wayPage(id){
+ enter();const w=wayOf(id),b=save.best[id];
+ app.innerHTML=`<div class="bar">${btn('home','back','Буцах')}<h1>${w.name}</h1><span class="st3" style="--s:1">${row3(id)}</span></div>
+ <div class="scroll" style="display:flex"><div class="two"><div class="trick"><span class="num">${w.ex}</span></div><button class="tile" data-a="learn" data-w="${id}">${FRAME}Арга сурах</button><button class="tile race" data-a="race" data-w="${id}">${horse()}Уралдах${b?`<em>Рекорд: ${b}</em>`:''}</button></div></div>`;
+ $$('.bar .st3 svg').forEach(s=>s.style.cssText='width:30px;height:30px');
+}
+function stable(){
+ enter();const n=horseCount(total());
+ app.innerHTML=`<div class="bar">${btn('home','back','Буцах')}<h1>Миний адуу</h1><span class="sum num">${I.star}${total()}</span></div><div class="scroll"><div class="all">${HORSES.map((h,i)=>`<button class="tile ${i===save.horse?'on':''}" data-a="horse" data-i="${i}" ${i<n?'':'disabled'}>${horse(i,false)}${i<n?h[0]:`<small>${I.star}${i*PER}</small>`}</button>`).join('')}</div></div>`;
+}
+function adult(){
+ const opt=g=>WAYS.filter(w=>w.g===g).map(w=>`<option value="${w.id}" ${save.pin===w.id?'selected':''}>${w.name} (${w.ex})</option>`).join('');
+ const done=WAYS.filter(w=>save.st[w.id]),hard=w=>Object.entries(save.weak[w.id]||{}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>k.replace(' = _','').replace('_','?')).join(', ')||'алга';
+ $('#adult').innerHTML=`<h2 id="adh" tabindex="-1" autofocus>Эцэг эхэд</h2>
+ <p>Хүүхэд аргаа эхлээд цаггүй, зургаар сурна. Дараа нь 1 минут давхиж, зөвхөн өөрийнхөө өмнөх рекордтой уралдана. Бүдэг морь бол хүүхдийн өөрийн хамгийн сайн уралдаан.</p>
+ <h3><label for="pin">Сургууль дээрээ одоо юу үзэж байна?</label></h3>
+ <select id="pin"><option value="">Сайтын хичээлийн явцаас автоматаар</option><optgroup label="1-р анги">${opt(1)}</optgroup><optgroup label="2-р анги">${opt(2)}</optgroup></select>
+ <h3>Явц</h3>${done.length?`<table><tr><th>Арга</th><th>Рекорд</th><th>Зөв</th><th>Давтах бодлого</th></tr>${done.map(w=>`<tr><td>${w.name}</td><td>${save.best[w.id]||'–'}</td><td>${save.acc[w.id]===undefined?'–':save.acc[w.id]+'%'}</td><td>${hard(w)}</td></tr>`).join('')}</table>`:'<p>Одоогоор тоглоогүй байна.</p>'}
+ <h3>Зөвлөгөө</h3><p>Өдөрт 5–10 минут хангалттай. Ах дүүсийг хооронд нь бүү харьцуулаарай. Зөв хариу 80%-д хүрэхгүй бол уралдуулахаас өмнө аргыг нь дахин үзүүлээрэй.</p>
+ <p>Явц зөвхөн энэ төхөөрөмж дээр хадгалагдана.</p><button data-a="close">Ойлголоо</button>`;
+ $('#pin').onchange=e=>{save.pin=e.target.value;keep();grade=wayOf(save.pin)?.g||GRADE;home()};
+ $('#adult').showModal();
+}
+
+/* ---------- learning: no clock ---------- */
+const padHtml=()=>`<div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button class="key num" data-a="key" data-n="${n}">${n}</button>`).join('')}</div>`;
+function fresh(w,old,test=()=>true){let o,i=0;do o=w.gen();while(i++<60&&(old.includes(keyOf(w,o))||!test(o)));return o}
+function learn(id){
+ const w=wayOf(id),me=enter(),old=[],add=(solo,test)=>{const o=fresh(w,old,test);old.push(keyOf(w,o));return {o:{...o,f:solo?o.f:id==='add10'?1:0},solo}};
+ // Three shown step by step, then three alone. Two-kind methods show both kinds.
+ const two=o=>w.steps(o).length>1,kinds=WAYS.indexOf(w)>=0&&{doubles:[o=>!two(o),two,two],x5:[o=>o.a===10,o=>o.a===5&&o.b%2===0,o=>o.a===5&&o.b%2],x48:[o=>o.a===4,o=>o.a===4,o=>o.a===8],x369:[o=>o.a===9,o=>o.a===3,o=>o.a===6]}[id]||[];
+ S={mode:'learn',w,list:[...range(3).map(i=>add(false,kinds[i])),...range(3).map(()=>add(true))],i:0,add,extra:0};
+ app.innerHTML=`<div class="bar">${btn('back','back','Буцах')}<div class="steps" role="img"></div>${muteBtn()}</div><div class="play learn"><div class="board"><div class="tip"><button class="rnd" id="say" data-a="say" aria-label="Уншиж өгөх" ${canSpeak()?'':'hidden'}>${I.talk}</button><span></span></div><div class="whole num"></div><div class="dots" aria-hidden="true"></div><div class="eq num" aria-live="polite"></div></div>${padHtml()}</div>`;
+ redraw=()=>paint();problem();hand(me);
+}
+function problem(){
+ const p=S.list[S.i];S.k=0;S.shown=!p.solo;S.list_=S.w.steps(p.o);
+ $('.steps').innerHTML=S.list.map((_,i)=>`<i class="${i<S.i?'on':''}"></i>`).join('');$('.steps').ariaLabel=`${S.i} / ${S.list.length}`;
+ $('.dots').innerHTML='';step();
+}
+function step(){
+ const p=S.list[S.i],s=S.shown?S.list_[S.k]:T(S.w.ask(p.o),S.w.ans(p.o),'Одоо өөрөө бод.');
+ S.cur=s;S.typed='';S.busy=false;S.tries=0;
+ $('.tip span').textContent=s.t;const wh=$('.whole');wh.textContent=S.shown&&s.eq!==S.w.ask(p.o)?S.w.ask(p.o).replace('_','?'):'';wh.className='whole num';
+ $('.eq').innerHTML=eqHtml(s.eq);paint();
+ S.say=`${s.t} ${spoken(s.eq)}`;if(s.t.endsWith('?')&&/дээр хэдийг/.test(s.t))S.say=s.t;
+ if(autoRead()&&!save.mute)say(S.say);
+}
+function paint(){
+ const el=$('.dots');if(!el||S?.mode!=='learn')return;const p=S.list[S.i];
+ if(!S.shown){el.innerHTML='';el.style.visibility='hidden';return}
+ el.style.visibility='';tall=el.clientHeight>el.clientWidth*.42;const v=S.w.dots(p.o,S.k),c=Math.min(46,(el.clientWidth-14)/v.w,(el.clientHeight-14)/v.h),x0=(el.clientWidth-v.w*c)/2,y0=(el.clientHeight-v.h*c)/2;
+ if($$('i',el).length!==v.d.length)el.innerHTML='<i></i>'.repeat(v.d.length);
+ $$('u',el).forEach(u=>u.remove());
+ el.insertAdjacentHTML('afterbegin',v.box.map(([x,y,w,h])=>`<u style="left:${x0+x*c-4}px;top:${y0+y*c-4}px;width:${w*c+8}px;height:${h*c+8}px"></u>`).join(''));
+ $$('i',el).forEach((n,i)=>{const d=v.d[i];n.className=d.c;n.style.cssText=`width:${c*.82}px;height:${c*.82}px;transform:translate(${x0+(d.x+.09)*c}px,${y0+(d.y+.09)*c}px)`});
+}
+async function learnAnswer(ok){
+ const me=run,p=S.list[S.i],b=$('.box');S.busy=true;
+ if(!ok){
+  b.classList.add('no','shake');snd.no();await wait(750);if(me!==run)return;
+  if(p.solo&&!S.shown){S.shown=true;p.miss=true;if(S.extra<3){S.extra++;S.list.push(S.add(true));$('.steps').insertAdjacentHTML('beforeend','<i></i>')}step();return}
+  S.tries++;b.classList.remove('no','shake');S.typed='';b.textContent='';
+  if(S.tries>1){b.textContent=S.cur.ans;b.style.color='#a596ee'}
+  S.busy=false;return;
+ }
+ b.classList.add('ok');b.style.color='';snd.tap();
+ const last=!S.shown||S.k===S.list_.length-1;
+ if(!last){S.k++;paint();await wait(900);if(me===run)step();return}
+ if(S.shown){S.k++;try{paint()}catch{}}
+ const w=$('.whole');w.textContent=full(S.w.ask(p.o),S.w.ans(p.o));w.classList.add('won','pop');snd.ok();$$('.steps i')[S.i].classList.add('on');
+ await wait(1150);if(me!==run)return;
+ if(++S.i<S.list.length)problem();else learnDone();
+}
+function learnDone(){
+ const w=S.w,before=horseCount(total()),st=save.st[w.id]??=[0,0,0],first=!st[0];st[0]=1;keep();enter();snd.win();
+ ending({w,before,title:first?'Аргаа сурлаа! Одоо уралдъя.':'Сайн бодлоо!',body:'',main:`<button class="go" data-a="race" data-w="${w.id}">Уралдах</button>`,again:'learn'});confetti();
+}
+async function hand(me){
+ if(starsOf(S.w.id))return;await wait(1300);
+ for(let i=0;i<2&&me===run&&!S.touched;i++){
+  const k=$(`.key[data-n="${String(S.cur.ans)[0]}"]`)?.getBoundingClientRect();if(!k)return;
+  const h=document.createElement('div');h.id='hand';h.innerHTML=I.hand;document.body.append(h);const at=`translate(${k.left+k.width/2-20}px,${k.top+k.height/2-4}px)`;
+  await h.animate([{transform:at+' scale(1.3)',opacity:0},{transform:at,opacity:1,offset:.35},{transform:at+' scale(.82)',offset:.55},{transform:at,offset:.75,opacity:1},{transform:at,opacity:0}],{duration:1600}).finished.catch(()=>{});
+  h.remove();await wait(700);
+ }
+}
+
+/* ---------- the race: one minute against your own best run ---------- */
+const art=s=>`url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+const HILL=art('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 120" width="600" height="120"><path d="M0 120V70C60 20 110 30 160 64S270 100 330 50s120-40 170-4 70 40 100 24v50z" fill="#8fdcb0"/><g fill="#fff"><path d="M212 82q14-20 34-20t34 20v14h-68z"/><path d="M424 40q8-12 20-12t20 12v9h-40z"/></g><path d="M211 82h70M423 40h42" stroke="#ff5d7d" stroke-width="4"/></svg>');
+const TURF=art('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" width="400" height="120"><path d="M0 0h400v12H0z" fill="#3fbd7d"/><path d="M0 44h400v62H0z" fill="#f3dcae"/><g stroke="#3fbd7d" stroke-width="5" stroke-linecap="round" fill="none"><path d="M40 34v-12M50 34l5-9M30 34l-5-9M250 34v-12M260 34l5-9M330 116v-8M340 116l5-6"/></g><g stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M20 75h44M150 75h44M285 75h44"/></g></svg>');
+const pool=id=>id.startsWith('mix')?learned(+id[3]):[wayOf(id)];
+function race(id){
+ const me=enter();S={mode:'race',id,ways:pool(id),recent:[],back:[],t:0,n:0,shown:0,all:0,marks:[],miss:[],old:save.run[id]||null,on:false,busy:true,typed:''};
+ app.innerHTML=`<div class="bar">${btn('back','back','Буцах')}<h1>${id.startsWith('mix')?'Наадам':wayOf(id).name}</h1>${muteBtn()}</div>
+ <div class="play"><div class="scene" style="--run:paused"><div class="late"></div><div class="sunny" role="img" aria-label="Нар жаргахад уралдаан дуусна"></div><div class="lay hills" style="background-image:${HILL.replace(/"/g,"'")}"></div><div class="lay turf" style="background-image:${TURF.replace(/"/g,"'")}"></div>${S.old?`<div class="hs old">${horse(save.horse)}</div>`:''}<div class="hs mine">${horse()}</div><b class="cnt num" hidden>0</b></div><div class="ask"><button class="go" data-a="start">Гараа!</button></div>${padHtml()}</div>`;
+ scene();frame(me,performance.now());
+}
+function frame(me,then){
+ requestAnimationFrame(now=>{
+  if(me!==run)return;const dt=Math.min(80,Math.max(0,now-then));      // a hidden page does not use up the child's time
+  if(S.on){S.t+=dt;S.shown+=(S.n-S.shown)*Math.min(1,dt/350);S.way=(S.way||0)+dt*(.13+Math.min(.5,(S.n-S.shown)*.35));scene();if(S.t>=RACE)return raceDone()}
+  frame(me,now);
+ });
+}
+function ghostAt(t){const m=S.old,i=m.findIndex(x=>x>t);if(i<0)return m.length;const a=i?m[i-1]:0;return i+(t-a)/(m[i]-a||1)*.9}
+function scene(){
+ const p=S.t/RACE,w=S.way||0;$('.sunny').style.cssText=`left:${8+84*p}%;top:${62-Math.sin(Math.PI*(.12+p*.88))*46}%`;$('.late').style.opacity=Math.max(0,(p-.65)/.35);
+ $('.hills').style.backgroundPositionX=-w*.25+'px';$('.turf').style.backgroundPositionX=-w+'px';
+ const me=S.old?48+Math.max(-19,Math.min(19,(S.shown-ghostAt(S.t))*6)):48;
+ $('.mine').style.left=me+'%';if(S.old)$('.old').style.left=48+(48-me)*.35+'%';
+}
+function ask(){
+ let w,o;const due=S.back.findIndex(x=>x.at<=S.all);
+ if(due>=0)({w,o}=S.back.splice(due,1)[0]);
+ else{
+  w=pick(S.ways);const weak=Object.keys(save.weak[w.id]||{});let i=0;
+  const hit=weak.length&&Math.random()<.35?pick(weak):null;
+  do o=w.gen();while(i++<200&&(hit&&i<150?keyOf(w,o)!==hit:S.recent.includes(keyOf(w,o))));
+ }
+ S.recent=[...S.recent,keyOf(w,o)].slice(w.id==='bonds'?-4:-6);S.w=w;S.o=o;S.cur=T(w.ask(o),w.ans(o),'');S.typed='';S.busy=false;S.at=S.t;
+ $('.ask').innerHTML=`<div class="eq num" aria-live="polite">${eqHtml(S.cur.eq)}</div>`;
+}
+async function raceAnswer(ok){
+ const me=run,key=keyOf(S.w,S.o),weak=save.weak[S.w.id]??={},b=$('.box');S.busy=true;S.all++;
+ if(ok){
+  S.n++;S.marks.push(Math.round(S.t));b.classList.add('ok');hoof();const c=$('.cnt');c.textContent=S.n;
+  // Right within 6 seconds counts as known; a slow answer keeps its place on the list.
+  if(weak[key]&&S.t-S.at<6000&&!--weak[key])delete weak[key];
+  await wait(200);
+ }else{
+  weak[key]=Math.min(4,(weak[key]||0)+2);const f=full(S.cur.eq,S.cur.ans);if(!S.miss.includes(f))S.miss.push(f);
+  S.back.push({w:S.w,o:S.o,at:S.all+2});b.classList.add('no');tone(210,0,.14,'sine',.1);await wait(380);if(me!==run)return;b.textContent=S.cur.ans;b.classList.replace('no','ok');await wait(950);
+ }
+ if(me===run&&S.on)ask();
+}
+function raceDone(){
+ const {id,n,all,marks,miss}=S,mix=id.startsWith('mix'),w=mix?null:wayOf(id),was=save.best[id]||0,acc=all?n/all:0,fair=n>0&&acc>=NEED,rec=fair&&n>was,before=horseCount(total());
+ save.acc[id]=Math.round(acc*100);
+ if(w&&fair){const st=save.st[id]??=[1,0,0];st[1]=1;if(was&&rec)st[2]=1}
+ if(rec){save.best[id]=n;save.run[id]=marks}keep();enter();
+ const top=Math.max(n,was,1),lane=(c,l,v)=>`<div class="${c}"><span style="width:${v/top*100}%">${l}<b class="num">${v}</b></span></div>`;
+ rec||fair?snd.win():snd.ok();
+ ending({w,before,title:rec&&was?'Шинэ рекорд!':!fair?'Яарах хэрэггүй. Зөв бодвол морь хурдан давхина.':was&&n===was?'Рекордтойгоо тэнцлээ!':'Сайхан давхилаа!',
+  body:`<div class="lanes">${lane('now','Одоо',n)}${was?lane('','Рекорд',was):''}</div>${miss.length?`<div>Эднийг дахин хараарай</div><div class="facts num">${miss.slice(0,3).map(f=>`<span>${f}</span>`).join('')}</div>`:''}`,
+  main:!fair&&w?`<button class="go" data-a="learn" data-w="${id}">Аргаа харъя</button>`:`<button class="go" data-a="race" data-w="${id}">Дахин</button>`,again:!fair&&w?'race':w?'learn':''});
+ if(rec)confetti();
+}
+function ending({w,before,title,body,main,again}){
+ const now=horseCount(total());
+ app.innerHTML=`<div class="scroll" style="display:flex;padding:14px 0"><div class="end">${horse()}${w?`<div class="st3" role="img" aria-label="${starsOf(w.id)} од">${row3(w.id)}</div>`:''}<div class="big num" role="status">${title}</div>${body}${now>before?`<div class="new pop">${horse(now-1,false)}Шинэ морь: ${HORSES[now-1][0]}</div>`:''}<div class="acts">${btn('home','home','Зам руу буцах')}${main}${again?`<button class="rnd" data-a="${again}" data-w="${w.id}" aria-label="${again==='learn'?'Арга сурах':'Уралдах'}">${again==='learn'?I.bulb:I.again}</button>`:''}</div></div></div>`;
+ if(autoRead()&&!save.mute)say(title);
+}
+function confetti(){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ for(let i=0;i<36;i++){const b=document.createElement('i');b.className='bit';b.style.cssText=`left:${50+rand(20)-10}vw;top:30vh;background:${pick(['#ff5d7d','#ffb930','#3da9fc','#7c5cfc','#2fbf80'])}`;document.body.append(b);
+ b.animate([{transform:'none',opacity:1},{transform:`translate(${rand(320)-160}px,${-60-rand(120)}px) rotate(${rand(300)}deg)`,opacity:1,offset:.35},{transform:`translate(${rand(420)-210}px,${260+rand(200)}px) rotate(${rand(700)}deg)`,opacity:0}],{duration:1300+rand(700),easing:'cubic-bezier(.2,.6,.5,1)'}).onfinish=()=>b.remove()}
+}
+
+/* ---------- input ---------- */
+function digit(n){
+ if(!S||S.busy||!S.cur||(S.mode==='race'&&!S.on))return;const b=$('.box'),want=String(S.cur.ans);
+ if(!S.typed)b.style.color='';S.typed+=n;b.textContent=S.typed;tone(480+n*22,0,.05,'triangle',.09);
+ if(S.typed.length>=want.length)(S.mode==='race'?raceAnswer:learnAnswer)(S.typed===want);
+}
+function clearBox(){if(S&&!S.busy&&S.typed){S.typed='';$('.box').textContent=''}}
+document.addEventListener('pointerdown',e=>{if(S)S.touched=true;$('#hand')?.remove();
+ // Digits react to the touch itself, so quick tapping never loses a number.
+ const k=e.target.closest('.key');if(k&&!e.button){digit(+k.dataset.n);k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),110)}},true);
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.repeat)return;if(/^\d$/.test(e.key))digit(+e.key);else if(e.key==='Backspace')clearBox()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,w=b.dataset.w;
+ if(a==='key'){if(!e.detail)digit(+b.dataset.n);return}
+ if(a==='clear')return clearBox();if(a==='say')return say(S.say);
+ if(a==='mute'){save.mute=!save.mute;keep();if(save.mute)hush();b.outerHTML=muteBtn();snd.tap();return}
+ snd.tap();
+ if(a==='site')location.href='/kid';else if(a==='home')home();else if(a==='grade'){grade=+b.dataset.g;home()}
+ else if(a==='way')(save.st[w]||[])[0]?wayPage(w):learn(w);else if(a==='learn')learn(w);else if(a==='race')race(w);else if(a==='fest')race('mix'+grade);
+ else if(a==='back'){const id=S.w?.id;S.mode==='race'&&S.id.startsWith('mix')||!starsOf(id||S.id)?home():wayPage(S.mode==='race'?S.id:id)}
+ else if(a==='start'){S.on=true;$('.scene').style.setProperty('--run','running');$('.cnt').hidden=false;hoof();ask()}
+ else if(a==='stable')stable();else if(a==='horse'){save.horse=+b.dataset.i;keep();stable()}
+ else if(a==='adult')adult();else if(a==='close')$('#adult').close();
+});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>redraw?.(),120)});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+if(wayOf(save.pin))grade=wayOf(save.pin).g;
+home();
+</script>
+</body>
+</html>
