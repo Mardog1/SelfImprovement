@@ -54,6 +54,11 @@ export default async function KidHome() {
         <span className="flex-1 text-2xl font-extrabold sm:text-3xl">Ухаант найзууд</span>
         <Pic e="💡" size={64} className="bob" />
       </a>
+      <a href={`/games/shatar-daam.html?p=${profile!.id}`} className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#ff9a86] to-[#ec4f6f] p-5 text-white shadow-[0_8px_0_#b5304e] transition active:translate-y-1">
+        <Pic e="♟️" size={96} className="transition group-hover:scale-110" />
+        <span className="flex-1 text-2xl font-extrabold sm:text-3xl">Шатар ба даам</span>
+        <Pic e="🏆" size={64} className="bob" />
+      </a>
 
       <section className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
         {(Object.keys(SUBJECTS) as SubjectId[]).map((id) => {
