@@ -86,8 +86,9 @@ h1,h2,.num{font-family:Rubik,Nunito,"Segoe UI",system-ui,sans-serif;font-weight:
 .box{min-width:1.7em;height:1.36em;padding:0 .18em;border-radius:.3em;border:4px dashed #a596ee;background:#f3efff;display:grid;place-items:center;transition:background .15s}
 .box.ok{border:4px solid var(--grass);background:#dff8ec}
 .box.no{border:4px solid var(--a);background:#ffe3e9}
-.pad{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;max-width:520px}
+.pad{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%;max-width:520px}
 .key{height:clamp(50px,9.4vh,72px);border-radius:20px;background:#fff;font-size:30px;box-shadow:0 5px 0 #2b2a4c2e;transition:transform .06s,box-shadow .06s}
+.key.del{grid-column:6;grid-row:1/3;height:auto;display:grid;place-items:center;color:var(--soft)}.key.del svg{width:34px;height:34px}.key.del.hey{background:#ffe3e9;color:var(--a);animation:shake .4s}
 .key:active,.key.dn{transform:translateY(4px);box-shadow:0 1px 0 #2b2a4c2e;background:#fff4d6}
 .shake{animation:shake .28s 2}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -364,7 +365,7 @@ function adult(){
 }
 
 /* ---------- learning: no clock ---------- */
-const padHtml=()=>`<div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button class="key num" data-a="key" data-n="${n}">${n}</button>`).join('')}</div>`;
+const padHtml=()=>`<div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button class="key num" data-a="key" data-n="${n}">${n}</button>`).join('')}<button class="key del" data-a="del" aria-label="Арилгах"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 9h23q4 0 4 4v22q0 4-4 4H17L4 24zM23 19l10 10M33 19 23 29"/></svg></button></div>`;
 function fresh(w,old,test=()=>true){let o,i=0;do o=w.gen();while(i++<60&&(old.includes(keyOf(w,o))||!test(o)));return o}
 function learn(id){
  const w=wayOf(id),me=enter(),old=[],add=(solo,test)=>{const o=fresh(w,old,test);old.push(keyOf(w,o));return {o:{...o,f:solo?o.f:id==='add10'?1:0},solo}};
@@ -381,7 +382,7 @@ function problem(){
 }
 function step(){
  const p=S.list[S.i],s=S.shown?S.list_[S.k]:T(S.w.ask(p.o),S.w.ans(p.o),'Одоо өөрөө бод.');
- S.cur=s;S.typed='';S.busy=false;S.tries=0;
+ S.cur=s;S.typed='';S.busy=S.redo=false;S.tries=0;
  $('.tip span').textContent=s.t;const wh=$('.whole');wh.textContent=S.shown&&s.eq!==S.w.ask(p.o)?S.w.ask(p.o).replace('_','?'):'';wh.className='whole num';
  $('.eq').innerHTML=eqHtml(s.eq);paint();
  S.say=`${s.t} ${spoken(s.eq)}`;if(s.t.endsWith('?')&&/дээр хэдийг/.test(s.t))S.say=s.t;
@@ -397,7 +398,7 @@ function paint(){
  $$('i',el).forEach((n,i)=>{const d=v.d[i];n.className=d.c;n.style.cssText=`width:${c*.82}px;height:${c*.82}px;transform:translate(${x0+(d.x+.09)*c}px,${y0+(d.y+.09)*c}px)`});
 }
 async function learnAnswer(ok){
- const me=run,p=S.list[S.i],b=$('.box');S.busy=true;
+ const me=run,p=S.list[S.i],b=$('.box');if(!ok&&p.solo&&!S.shown&&!S.tries)return again(b,me);S.busy=true;
  if(!ok){
   b.classList.add('no','shake');snd.no();await wait(750);if(me!==run)return;
   if(p.solo&&!S.shown){S.shown=true;p.miss=true;if(S.extra<3){S.extra++;S.list.push(S.add(true));$('.steps').insertAdjacentHTML('beforeend','<i></i>')}step();return}
@@ -460,11 +461,11 @@ function ask(){
   const hit=weak.length&&Math.random()<.35?pick(weak):null;
   do o=w.gen();while(i++<200&&(hit&&i<150?keyOf(w,o)!==hit:S.recent.includes(keyOf(w,o))));
  }
- S.recent=[...S.recent,keyOf(w,o)].slice(w.id==='bonds'?-4:-6);S.w=w;S.o=o;S.cur=T(w.ask(o),w.ans(o),'');S.typed='';S.busy=false;S.at=S.t;
+ S.recent=[...S.recent,keyOf(w,o)].slice(w.id==='bonds'?-4:-6);S.w=w;S.o=o;S.cur=T(w.ask(o),w.ans(o),'');S.typed='';S.busy=S.redo=false;S.tries=0;S.at=S.t;
  $('.ask').innerHTML=`<div class="eq num" aria-live="polite">${eqHtml(S.cur.eq)}</div>`;
 }
 async function raceAnswer(ok){
- const me=run,key=keyOf(S.w,S.o),weak=save.weak[S.w.id]??={},b=$('.box');S.busy=true;S.all++;
+ const me=run,key=keyOf(S.w,S.o),weak=save.weak[S.w.id]??={},b=$('.box');if(!ok&&!S.tries)return again(b,me);S.busy=true;S.all++;
  if(ok){
   S.n++;S.marks.push(Math.round(S.t));b.classList.add('ok');hoof();const c=$('.cnt');c.textContent=S.n;
   // Right within 6 seconds counts as known; a slow answer keeps its place on the list.
@@ -500,19 +501,28 @@ function confetti(){
 }
 
 /* ---------- input ---------- */
+// A first wrong answer may be a slip of the finger: it stays in a pink box, and the child erases it or just types again.
+async function again(b,me){
+ S.busy=true;S.tries++;b.classList.add('no');$('.key.del').classList.add('hey');tone(210,0,.14,'sine',.1);
+ await wait(250);if(me!==run||S.cur==null||!b.isConnected)return;S.redo=true;S.busy=false;
+}
 function digit(n){
- if(!S||S.busy||!S.cur||(S.mode==='race'&&!S.on))return;const b=$('.box'),want=String(S.cur.ans);
+ if(!S||S.busy||!S.cur||(S.mode==='race'&&!S.on))return;if(S.redo)clearBox();const b=$('.box'),want=String(S.cur.ans);
  if(!S.typed)b.style.color='';S.typed+=n;b.textContent=S.typed;tone(480+n*22,0,.05,'triangle',.09);
  if(S.typed.length>=want.length)(S.mode==='race'?raceAnswer:learnAnswer)(S.typed===want);
 }
-function clearBox(){if(S&&!S.busy&&S.typed){S.typed='';$('.box').textContent=''}}
+function clearBox(){ // the last digit, or the whole wrong answer
+ if(!S||S.busy||!S.typed)return;const b=$('.box');S.typed=S.redo?'':S.typed.slice(0,-1);b.textContent=S.typed;
+ S.redo=false;b.classList.remove('no');$('.key.del')?.classList.remove('hey');
+}
 document.addEventListener('pointerdown',e=>{if(S)S.touched=true;$('#hand')?.remove();
  // Digits react to the touch itself, so quick tapping never loses a number.
- const k=e.target.closest('.key');if(k&&!e.button){digit(+k.dataset.n);k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),110)}},true);
+ const k=e.target.closest('.key');if(k&&!e.button){if(k.dataset.a==='del')clearBox();else digit(+k.dataset.n);k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),110)}},true);
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.repeat)return;if(/^\d$/.test(e.key))digit(+e.key);else if(e.key==='Backspace')clearBox()});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,w=b.dataset.w;
  if(a==='key'){if(!e.detail)digit(+b.dataset.n);return}
+ if(a==='del'){if(!e.detail)clearBox();return}
  if(a==='clear')return clearBox();if(a==='say')return say(S.say);
  if(a==='mute'){save.mute=!save.mute;keep();if(save.mute)hush();b.outerHTML=muteBtn();snd.tap();return}
  snd.tap();
