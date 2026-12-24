@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { SUBJECTS, LESSONS, bestScores, lessonsFor, starsFor, todaysGames, type SubjectId } from "@/lib/curriculum";
-import KidSwitch from "@/components/KidSwitch";
+import AutoReadToggle from "@/components/AutoReadToggle";
+import KidSwitch, { KidNow } from "@/components/KidSwitch";
 import Mascot from "@/components/Mascot";
 import { Pic } from "@/components/Rich";
+import { kidLeave } from "../actions";
 
 export default async function KidHome() {
   const { supabase, profile } = await getMe();
@@ -16,78 +18,85 @@ export default async function KidHome() {
   // How far the child has got in maths: the number game opens at the method for that lesson.
   const mathsWeek = Math.max(0, ...lessonsFor(grade, "mat").filter((l) => best.has(l.id)).map((l) => l.week));
 
+  const me = profile!;
+  // Each game is a page of its own in public/games, with a button back to /kid.
+  const games = [
+    { name: "Робот инженер", icon: "🤖", href: `/games/robot-injener.html?p=${me.id}`, look: "from-[#7fd6f7] to-[#2f9fe0] shadow-[0_7px_0_#1c74ad]" },
+    { name: "Хурдан тоо", icon: "🐎", href: `/games/hurdan-too.html?p=${me.id}&g=${grade}&w=${mathsWeek}`, look: "from-[#ffb072] to-[#fb7526] shadow-[0_7px_0_#c4530d]" },
+    { name: "Ухаант найзууд", icon: "🧩", href: `/games/uhaant-naizuud.html?p=${me.id}`, look: "from-[#a18bff] to-[#6a48f2] shadow-[0_7px_0_#4a2cc4]" },
+    { name: "Шатар ба даам", icon: "♟️", href: `/games/shatar-daam.html?p=${me.id}`, look: "from-[#ff9a86] to-[#ec4f6f] shadow-[0_7px_0_#b5304e]" },
+  ];
+
   return (
-    <div className="mx-auto max-w-5xl space-y-7">
-      <Suspense fallback={null}><KidSwitch current={profile!.id} /></Suspense>
-      <section className="relative overflow-hidden rounded-[36px] bg-white/90 p-5 shadow-xl sm:p-7">
-        <div className="flex items-end gap-3">
-          <Mascot mood="happy" size={104} className="shrink-0" />
-          <h1 className="mb-3 rounded-3xl rounded-bl-sm bg-[#fff1d6] px-5 py-4 text-xl font-extrabold sm:text-2xl">Өнөөдөр тоглоё!</h1>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <header className="flex items-center gap-3">
+        <Suspense fallback={<div className="max-w-60 flex-1"><KidNow kid={me} /></div>}><KidSwitch current={me} /></Suspense>
+        <div className="ml-auto flex shrink-0 gap-3">
+          <AutoReadToggle />
+          <form action={kidLeave}><button aria-label="Гарах" className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 shadow"><Pic e="🚪" size={30} /></button></form>
         </div>
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
-          {today.map((l, i) => {
-            const s = SUBJECTS[l.subject];
-            return (
-              <Link key={l.id} href={`/kid/lesson/${l.id}`} className={`group flex items-center gap-4 rounded-3xl p-4 text-white transition active:translate-y-1 sm:flex-col sm:text-center ${i === 0 ? "pulse-ring" : ""}`}
-                style={{ background: `linear-gradient(160deg, ${s.from}, ${s.to})`, boxShadow: i ? `0 6px 0 ${s.edge}` : undefined }}>
-                <Pic e={s.icon} size={72} className="transition group-hover:scale-110" />
-                <span className="text-lg font-extrabold leading-tight">{l.title}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+      </header>
 
-      {/* Plain links: each game is a page of its own in public/games, with a button back to /kid. */}
-      <a href={`/games/robot-injener.html?p=${profile!.id}`} className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#7fd6f7] to-[#2f9fe0] p-5 text-white shadow-[0_8px_0_#1c74ad] transition active:translate-y-1">
-        <Pic e="🤖" size={96} className="transition group-hover:scale-110" />
-        <span className="flex-1 text-2xl font-extrabold sm:text-3xl">Робот инженер</span>
-        <Pic e="🚀" size={64} className="bob" />
-      </a>
-      <a href={`/games/hurdan-too.html?p=${profile!.id}&g=${grade}&w=${mathsWeek}`} className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#ffb072] to-[#fb7526] p-5 text-white shadow-[0_8px_0_#c4530d] transition active:translate-y-1">
-        <Pic e="🐎" size={96} className="transition group-hover:scale-110" />
-        <span className="flex-1 text-2xl font-extrabold sm:text-3xl">Хурдан тоо</span>
-        <Pic e="⚡" size={64} className="bob" />
-      </a>
-      <a href={`/games/uhaant-naizuud.html?p=${profile!.id}`} className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#a18bff] to-[#6a48f2] p-5 text-white shadow-[0_8px_0_#4a2cc4] transition active:translate-y-1">
-        <Pic e="🧩" size={96} className="transition group-hover:scale-110" />
-        <span className="flex-1 text-2xl font-extrabold sm:text-3xl">Ухаант найзууд</span>
-        <Pic e="💡" size={64} className="bob" />
-      </a>
-      <a href={`/games/shatar-daam.html?p=${profile!.id}`} className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#ff9a86] to-[#ec4f6f] p-5 text-white shadow-[0_8px_0_#b5304e] transition active:translate-y-1">
-        <Pic e="♟️" size={96} className="transition group-hover:scale-110" />
-        <span className="flex-1 text-2xl font-extrabold sm:text-3xl">Шатар ба даам</span>
-        <Pic e="🏆" size={64} className="bob" />
-      </a>
+      {today.length > 0 && (
+        <section className="rounded-[32px] bg-white/90 p-4 shadow-xl sm:p-6">
+          <div className="flex items-end gap-2">
+            <Mascot mood="happy" size={64} className="shrink-0" />
+            <h1 className="mb-2 rounded-3xl rounded-bl-sm bg-[#fff1d6] px-4 py-2.5 text-xl font-extrabold sm:text-2xl">Өнөөдөр тоглоё!</h1>
+          </div>
+          <div className="mt-2 grid grid-cols-3 gap-3 sm:gap-5">
+            {today.map((l, i) => {
+              const s = SUBJECTS[l.subject];
+              return (
+                <Link key={l.id} href={`/kid/lesson/${l.id}`} className={`group flex flex-col items-center gap-1.5 rounded-3xl px-1.5 py-3 text-center text-white transition active:translate-y-1 sm:p-5 ${i === 0 ? "pulse-ring" : ""}`}
+                  style={{ background: `linear-gradient(160deg, ${s.from}, ${s.to})`, boxShadow: i ? `0 6px 0 ${s.edge}` : undefined }}>
+                  <Pic e={s.icon} size={60} className="transition group-hover:scale-110" />
+                  <span className="line-clamp-3 w-full text-sm font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-lg">{l.title}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
-      <section className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+      <nav aria-label="Тоглоомууд" className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
+        {games.map((g) => (
+          <a key={g.name} href={g.href} className={`group flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br p-3 text-center text-white transition active:translate-y-1 sm:p-5 ${g.look}`}>
+            <Pic e={g.icon} size={76} className="transition group-hover:scale-110" />
+            <span className="text-lg font-extrabold leading-tight sm:text-xl">{g.name}</span>
+          </a>
+        ))}
+      </nav>
+
+      <nav aria-label="Хичээлүүд" className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
         {(Object.keys(SUBJECTS) as SubjectId[]).map((id) => {
           const ls = lessonsFor(grade, id);
           if (!ls.length) return null;
           const s = SUBJECTS[id];
           const done = ls.filter((l) => (best.get(l.id) ?? 0) >= 0.6).length;
           return (
-            <Link key={id} href={`/kid/${id}`} className="group flex flex-col items-center rounded-[32px] p-4 pb-5 text-center text-white transition active:translate-y-1"
-              style={{ background: `linear-gradient(165deg, ${s.from}, ${s.to})`, boxShadow: `inset 0 3px 0 rgb(255 255 255 / .35), 0 8px 0 ${s.edge}` }}>
-              <span className="flex h-28 w-28 items-center justify-center rounded-full bg-white/25"><Pic e={s.icon} size={84} className="transition duration-300 group-hover:-rotate-6 group-hover:scale-110" /></span>
-              <span className="mt-3 flex min-h-12 items-center text-lg font-extrabold leading-tight sm:text-xl">{s.name}</span>
-              <span className="mt-2 h-3 w-full overflow-hidden rounded-full bg-black/15"><span className="block h-full rounded-full bg-white" style={{ width: `${(done / ls.length) * 100}%` }} /></span>
+            <Link key={id} href={`/kid/${id}`} className="group flex flex-col justify-center gap-2 rounded-[26px] p-3 text-white transition active:translate-y-1 sm:p-4"
+              style={{ background: `linear-gradient(165deg, ${s.from}, ${s.to})`, boxShadow: `inset 0 3px 0 rgb(255 255 255 / .35), 0 7px 0 ${s.edge}` }}>
+              <span className="flex items-center gap-2">
+                <Pic e={s.icon} size={56} className="shrink-0 transition duration-300 group-hover:-rotate-6 group-hover:scale-110" />
+                <span className="min-w-0 text-base font-extrabold leading-tight sm:text-lg">{s.name}</span>
+              </span>
+              <span className="h-2.5 w-full overflow-hidden rounded-full bg-black/15"><span className="block h-full rounded-full bg-white" style={{ width: `${(done / ls.length) * 100}%` }} /></span>
             </Link>
           );
         })}
-      </section>
+      </nav>
 
-      <section className="grid gap-5 sm:grid-cols-2">
-        <Link href="/kid/land" className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#a5ebcb] to-[#5fcf94] p-5 shadow-[0_8px_0_#35a86c] transition active:translate-y-1">
-          <Pic e="🛖" size={84} className="transition group-hover:scale-110" />
-          <span className="flex-1 text-xl font-extrabold sm:text-2xl">Миний нутаг</span>
-          <span className="display flex items-center gap-1 rounded-full bg-white px-3 py-2 text-lg font-extrabold"><Pic e="⭐" size={26} />{stars}</span>
+      <nav aria-label="Миний" className="grid grid-cols-2 gap-4 sm:gap-5">
+        <Link href="/kid/land" className="group relative flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br from-[#a5ebcb] to-[#5fcf94] p-3 text-center shadow-[0_7px_0_#35a86c] transition active:translate-y-1">
+          <Pic e="🛖" size={76} className="transition group-hover:scale-110" />
+          <span className="text-lg font-extrabold sm:text-xl">Миний нутаг</span>
+          <span className="display absolute right-2 top-2 flex items-center gap-1 rounded-full bg-white px-2 py-1 text-base font-extrabold"><Pic e="⭐" size={20} />{stars}</span>
         </Link>
-        <Link href="/kid/mood" className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#ffd0e4] to-[#ff9cc4] p-5 shadow-[0_8px_0_#dc6c9b] transition active:translate-y-1">
-          <Pic e="💖" size={84} className="transition group-hover:scale-110" />
-          <span className="flex-1 text-xl font-extrabold sm:text-2xl">Миний сэтгэл</span>
+        <Link href="/kid/mood" className="group flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br from-[#ffd0e4] to-[#ff9cc4] p-3 text-center shadow-[0_7px_0_#dc6c9b] transition active:translate-y-1">
+          <Pic e="💖" size={76} className="transition group-hover:scale-110" />
+          <span className="text-lg font-extrabold sm:text-xl">Миний сэтгэл</span>
         </Link>
-      </section>
+      </nav>
     </div>
   );
 }

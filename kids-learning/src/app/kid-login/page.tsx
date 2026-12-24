@@ -24,18 +24,18 @@ export default async function KidLogin() {
       {kids && !kids.length && (
         <p className="card text-lg">Аав, ээж чинь эхлээд <Link className="font-extrabold text-grape" href="/login">эцэг эхийн буланд</Link> чамайг нэмнэ.</p>
       )}
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-4 sm:gap-6">
         {(kids ?? []).map((k, i) => (
           <form key={k.id} action={kidEnter.bind(null, k.id)}>
-            <EnterButton className={`group w-full rounded-[40px] p-7 text-white transition active:translate-y-1 ${kidColor(i)}`}>
-              <span className="mx-auto flex h-44 w-44 items-center justify-center rounded-full bg-white/30"><Pic e={k.avatar} size={132} className="transition group-hover:scale-110" /></span>
-              <span className="display mt-4 block text-3xl font-extrabold">{k.display_name}</span>
+            <EnterButton className={`group h-full w-full rounded-[36px] p-4 sm:p-7 text-white transition active:translate-y-1 ${kidColor(i)}`}>
+              <span className="mx-auto flex h-32 w-32 items-center justify-center rounded-full bg-white/30 sm:h-44 sm:w-44"><Pic e={k.avatar} size={104} className="transition group-hover:scale-110" /></span>
+              <span className="display mt-4 block text-2xl font-extrabold [overflow-wrap:anywhere] sm:text-3xl">{k.display_name}</span>
               <span className="mt-1 block text-xl font-bold">{k.grade}-р анги</span>
             </EnterButton>
           </form>
         ))}
       </div>
-      <Link href="/" className="mx-auto rounded-full bg-white/90 px-6 py-3 font-extrabold shadow">Буцах</Link>
+      <Link href={kids ? "/login" : "/"} className="mx-auto rounded-full bg-white/90 px-6 py-3 font-extrabold shadow">{kids ? "Аав, ээжид" : "Буцах"}</Link>
     </main>
   );
 }
