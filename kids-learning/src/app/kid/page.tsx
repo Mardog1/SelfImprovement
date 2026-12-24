@@ -13,6 +13,8 @@ export default async function KidHome() {
   const best = bestScores(results);
   const stars = LESSONS.reduce((s, l) => s + starsFor(best.get(l.id)), 0);
   const today = todaysGames(grade, best);
+  // How far the child has got in maths: the number game opens at the method for that lesson.
+  const mathsWeek = Math.max(0, ...lessonsFor(grade, "mat").filter((l) => best.has(l.id)).map((l) => l.week));
 
   return (
     <div className="mx-auto max-w-5xl space-y-7">
@@ -41,6 +43,11 @@ export default async function KidHome() {
         <Pic e="🤖" size={96} className="transition group-hover:scale-110" />
         <span className="flex-1 text-2xl font-extrabold sm:text-3xl">Робот инженер</span>
         <Pic e="🚀" size={64} className="bob" />
+      </a>
+      <a href={`/games/hurdan-too.html?p=${profile!.id}&g=${grade}&w=${mathsWeek}`} className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#ffb072] to-[#fb7526] p-5 text-white shadow-[0_8px_0_#c4530d] transition active:translate-y-1">
+        <Pic e="🐎" size={96} className="transition group-hover:scale-110" />
+        <span className="flex-1 text-2xl font-extrabold sm:text-3xl">Хурдан тоо</span>
+        <Pic e="⚡" size={64} className="bob" />
       </a>
       <a href={`/games/uhaant-naizuud.html?p=${profile!.id}`} className="group flex items-center gap-4 rounded-[32px] bg-gradient-to-br from-[#a18bff] to-[#6a48f2] p-5 text-white shadow-[0_8px_0_#4a2cc4] transition active:translate-y-1">
         <Pic e="🧩" size={96} className="transition group-hover:scale-110" />
