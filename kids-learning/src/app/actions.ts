@@ -117,6 +117,18 @@ export async function setChildAvatar(childId: string, avatar: string) {
   revalidatePath("/parent", "layout");
 }
 
+/** A parent moves a child to another grade. Row level security limits it to their own children. */
+export async function setChildGrade(childId: string, _: unknown, form: FormData): Promise<{ ok?: string; error?: string }> {
+  const grade = Number(form.get("grade"));
+  if (typeof childId !== "string" || !UUID.test(childId) || (grade !== 1 && grade !== 2)) return { error: "Анги солигдсонгүй. Дахин оролдоно уу." };
+  const { supabase, profile } = await getMe();
+  if (!profile || (profile.role !== "parent" && profile.role !== "admin")) return { error: "Эрх хүрэхгүй байна." };
+  const { data, error } = await supabase.from("profiles").update({ grade }).eq("id", childId).eq("role", "child").select("id");
+  if (error || !data.length) return { error: "Анги солигдсонгүй. Дахин оролдоно уу." };
+  revalidatePath("/parent", "layout");
+  return { ok: `Одоо ${grade}-р ангид боллоо.` };
+}
+
 /** A signed-in parent allows or stops children entering on this device. */
 export async function setDeviceTrust(on: boolean) {
   const { user, profile } = await getMe();
