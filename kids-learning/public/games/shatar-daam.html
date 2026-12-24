@@ -632,7 +632,7 @@ function paint(){
 const options=()=>V.list.filter(m=>m.f===V.from&&V.pre.every((q,i)=>m.path[i]===q));
 function choose(q){if(!V.busy)noArrow();V.sel=V.from=q;V.pre=[];paint()}
 async function slide(a,z,over){ // one step of a move, on screen only
- V.b[z]=V.b[a];if(a!==z)V.b[a]=0;draw();
+ calm(); V.b[z]=V.b[a];if(a!==z)V.b[a]=0;draw();
  const c=cell(z),g=c.firstElementChild;if(!g)return;c.classList.add('moving');
  const s=c.offsetWidth,far=Math.hypot(X(a)-X(z),Y(a)-Y(z)),hop=over?-s*.55:0,x=(X(a)-X(z))*s,y=(Y(a)-Y(z))*s;
  await g.animate([{transform:`translate(${x}px,${y}px)`},{transform:`translate(${x/2}px,${y/2+hop}px)`+(over?' scale(1.18)':'')},{transform:'none'}],{duration:V.quick?1:170+far*45,easing:'ease-in-out'}).finished.catch(()=>{});
@@ -671,7 +671,9 @@ function wrongPiece(q){ // a piece that cannot move now
  snd.no();cell(q).firstElementChild?.classList.add('shake');setTimeout(()=>$('.bd .shake')?.classList.remove('shake'),500);
  if(V.list[0]?.x.length&&V.k==='d')new Set(V.list.map(m=>m.f)).forEach(f=>flash(f,'can'));
 }
-const flash=(q,c,ms=1500)=>{const e=cell(q),me=run;if(!e)return;e.classList.add(c);setTimeout(()=>me===run&&e.classList.remove(c),ms)};
+const flash=(q,c,ms=1500)=>{const e=cell(q),me=run;if(!e)return;e.classList.add(c);if(ms)setTimeout(()=>me===run&&e.classList.remove(c),ms)};
+// The red square of a king in check. It stays until a piece moves, then every red square goes.
+const calm=()=>$$('.bd .fire').forEach(e=>e.classList.remove('fire'));
 function listen(){
  const el=$('.bd');let d=null;const where=e=>{const r=el.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);return on(x,y)?y*8+x:-1};
  el.addEventListener('pointerdown',e=>{if(e.button||!V||V.busy)return;const q=where(e);if(q<0)return;try{el.setPointerCapture(e.pointerId)}catch{}
@@ -832,8 +834,8 @@ function match(v,foe){
 function begin(p,foe,k,v){V={k,v,foe,pre:[],hist:[],seen:{},p,b:[...p.b],done:moved};S.foe=foe;S.v=v;turn()}
 const other=()=>V.foe&&V.p.t<0;
 function turn(){
- const G=G_[V.k],p=V.p;V.turn=p.t;V.list=other()?[]:G.moves(p);V.busy=!!other();V.sel=null;V.pre=[];V.b=[...p.b];draw();
- const c=G.check(p);if(c)flash(p.b.indexOf(6*p.t),'fire',99999);
+ const G=G_[V.k],p=V.p;V.turn=p.t;V.list=other()?[]:G.moves(p);V.busy=!!other();V.sel=null;V.pre=[];V.b=[...p.b];calm();draw();
+ const c=G.check(p);if(c)flash(p.b.indexOf(6*p.t),'fire',0);
  if(S.match)tell((c?'Шаг! ':'')+(V.foe?(other()?'Би бодож байна.':'Чиний ээлж.'):p.t>0?'Цагааны ээлж.':'Харын ээлж.'),foeFace());
  noArrow();
  if(coaching()&&!other()&&V.hist.length&&!c){const a=danger(p);if(a){arrowOf(a,'no');tell('Хараач! Энэ бодыг чинь идэх гэж байна.',cub(''))}}
@@ -869,7 +871,7 @@ function stopped(stay){ // the child's answer to the coach's warning
 }
 async function commit(m,p,n){
  const me=run;V.hist.push({p,seen:{...V.seen}});V.p=n;V.seen[keyOf(n)]=(V.seen[keyOf(n)]||0)+1;
- const r=result();if(r){V.busy=true;if(V.k==='c'&&G_.c.check(n))flash(n.b.indexOf(6*n.t),'fire',99999);await wait(1100);if(me===run)over(r);return}
+ const r=result();if(r){V.busy=true;if(V.k==='c'&&G_.c.check(n))flash(n.b.indexOf(6*n.t),'fire',0);await wait(1100);if(me===run)over(r);return}
  V.last=[m.f,to(m)];turn();
 }
 async function reply(){
