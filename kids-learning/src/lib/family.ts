@@ -46,6 +46,18 @@ async function deviceParent() {
 
 export const deviceTrusted = async () => Boolean(await deviceParent());
 
+/** The sign-in email of a child who may enter on this device, or null. Same rule as deviceKids, in one round trip. */
+export async function deviceKidEmail(childId: string) {
+  const admin = createServiceClient();
+  const [parent, { data: child }, { data: account }] = await Promise.all([
+    deviceParent(),
+    admin.from("profiles").select("parent_id").eq("id", childId).eq("role", "child").maybeSingle(),
+    admin.auth.admin.getUserById(childId),
+  ]);
+  if (!parent || !child || (parent.role !== "admin" && child.parent_id !== parent.id)) return null;
+  return account.user?.email ?? null;
+}
+
 /** Children who may enter on this device, or null when no parent has signed in here. */
 export async function deviceKids() {
   const parent = await deviceParent();

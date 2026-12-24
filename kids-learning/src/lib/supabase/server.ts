@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL, supabaseReady, supabaseSecretKey } from "./env";
 
 export { supabaseReady };
@@ -47,14 +48,15 @@ export type Profile = {
   created_at: string;
 };
 
-/** Current user and profile, or null when signed out. */
-export async function getMe() {
+/** Current user and profile, or null when signed out. The layout and the page share one lookup per request. */
+export const getMe = cache(async () => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { supabase, user: null, profile: null };
+  const { data: token } = await supabase.auth.getClaims();
+  if (!token) return { supabase, user: null, profile: null };
+  const user = { id: token.claims.sub };
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single<Profile>();
   return { supabase, user, profile };
-}
+});
 
 /**
  * For the owner-only part of the site (/margad). Call it in the layout and again in

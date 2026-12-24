@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { aiReady } from "@/lib/ai";
 import { cleanAnswers, summarize } from "@/lib/mood";
 import { analyzeMood } from "@/lib/mood-analysis";
-import { deviceKids, familyCodeOk, forgetDevice, trustDevice } from "@/lib/family";
+import { deviceKidEmail, familyCodeOk, forgetDevice, trustDevice } from "@/lib/family";
 import { createHmac, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -72,22 +72,24 @@ function kidPassword(childId: string) {
   return "kid-" + createHmac("sha256", supabaseSecretKey()).update(childId).digest("hex").slice(0, 32);
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 /** A child taps their picture and goes straight in, but only on a device where their parent has signed in. */
 export async function kidEnter(childId: string) {
-  const kids = await deviceKids();
-  if (!kids?.some((k) => k.id === childId)) redirect("/kid-login");
-  const admin = createServiceClient();
-  const { data: au } = await admin.auth.admin.getUserById(childId);
-  const email = au.user?.email;
-  if (!email) return;
+  if (typeof childId !== "string" || !UUID.test(childId)) redirect("/kid-login");
+  const t0 = Date.now();
+  const email = await deviceKidEmail(childId);
+  if (!email) redirect("/kid-login");
   const supabase = await createClient();
   const password = kidPassword(childId);
+  const t1 = Date.now();
   let { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     // Accounts made before this change (or with an old password): reset to the derived one.
-    await admin.auth.admin.updateUserById(childId, { password });
+    await createServiceClient().auth.admin.updateUserById(childId, { password });
     ({ error } = await supabase.auth.signInWithPassword({ email, password }));
   }
+  console.log(`kidEnter: check ${t1 - t0} ms, sign-in ${Date.now() - t1} ms`);
   if (!error) redirect("/kid");
 }
 

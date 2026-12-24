@@ -25,10 +25,11 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  const { data: { user } } = await supabase.auth.getUser();
+  // Checks the token's signature here instead of asking Supabase on every request.
+  const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
   const isProtected = ["/kid", "/parent", "/admin", "/margad"].some((p) => path === p || path.startsWith(p + "/"));
-  if (!user && isProtected) {
+  if (!data && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = path === "/kid" || path.startsWith("/kid/") ? "/kid-login" : "/login";
     url.search = path === "/margad" || path.startsWith("/margad/") ? `?next=${encodeURIComponent(path)}` : "";
@@ -38,5 +39,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/).*)"],
+  // Pictures and games must not pass through here: a page has dozens, and each would wait for a sign-in check.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|emoji/|games/|api/).*)"],
 };
