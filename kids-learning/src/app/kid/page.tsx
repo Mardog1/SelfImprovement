@@ -4,8 +4,10 @@ import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { SUBJECTS, LESSONS, bestScores, lessonsFor, starsFor, todaysGames, type SubjectId } from "@/lib/curriculum";
 import AutoReadToggle from "@/components/AutoReadToggle";
+import EnterButton from "@/components/EnterButton";
 import FreshHome from "@/components/FreshHome";
 import KidSwitch, { KidNow } from "@/components/KidSwitch";
+import LinkBusy from "@/components/LinkBusy";
 import Mascot from "@/components/Mascot";
 import { Pic } from "@/components/Rich";
 import { kidLeave } from "../actions";
@@ -39,7 +41,7 @@ export default async function KidHome() {
         <Suspense fallback={<div className="max-w-60 flex-1"><KidNow kid={me} /></div>}><KidSwitch current={me} /></Suspense>
         <div className="ml-auto flex shrink-0 gap-3">
           <AutoReadToggle />
-          <form action={kidLeave}><button aria-label="Гарах" className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 shadow"><Pic e="🚪" size={30} /></button></form>
+          <form action={kidLeave}><EnterButton label="Гарах" className="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 shadow"><Pic e="🚪" size={30} /></EnterButton></form>
         </div>
       </header>
 
@@ -54,7 +56,7 @@ export default async function KidHome() {
               const s = SUBJECTS[l.subject];
               return (
                 <Link key={l.id} href={`/kid/lesson/${l.id}`} className={`group flex flex-col items-center gap-1.5 rounded-3xl px-1.5 py-3 text-center text-white transition active:translate-y-1 sm:p-5 ${i === 0 ? "pulse-ring" : ""}`}
-                  style={{ background: `linear-gradient(160deg, ${s.from}, ${s.to})`, boxShadow: i ? `0 6px 0 ${s.edge}` : undefined }}>
+                  style={{ background: `linear-gradient(160deg, ${s.from}, ${s.to})`, boxShadow: i ? `0 6px 0 ${s.edge}` : undefined }}><LinkBusy />
                   <Pic e={s.icon} size={60} className="transition group-hover:scale-110" />
                   <span className="line-clamp-3 w-full text-sm font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-lg">{l.title}</span>
                 </Link>
@@ -66,7 +68,7 @@ export default async function KidHome() {
 
       <nav aria-label="Тоглоомууд" className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
         {games.map((g) => (
-          <Link key={g.name} href={g.href} className={`group flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br p-3 text-center text-white transition active:translate-y-1 sm:p-5 ${g.look}`}>
+          <Link key={g.name} href={g.href} className={`group flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br p-3 text-center text-white transition active:translate-y-1 sm:p-5 ${g.look}`}><LinkBusy />
             <Pic e={g.icon} size={76} className="transition group-hover:scale-110" />
             <span className="text-lg font-extrabold leading-tight sm:text-xl">{g.name}</span>
           </Link>
@@ -81,7 +83,7 @@ export default async function KidHome() {
           const done = ls.filter((l) => (best.get(l.id) ?? 0) >= 0.6).length;
           return (
             <Link key={id} href={`/kid/${id}`} className="group flex flex-col justify-center gap-2 rounded-[26px] p-3 text-white transition active:translate-y-1 sm:p-4"
-              style={{ background: `linear-gradient(165deg, ${s.from}, ${s.to})`, boxShadow: `inset 0 3px 0 rgb(255 255 255 / .35), 0 7px 0 ${s.edge}` }}>
+              style={{ background: `linear-gradient(165deg, ${s.from}, ${s.to})`, boxShadow: `inset 0 3px 0 rgb(255 255 255 / .35), 0 7px 0 ${s.edge}` }}><LinkBusy />
               <span className="flex items-center gap-2">
                 <Pic e={s.icon} size={56} className="shrink-0 transition duration-300 group-hover:-rotate-6 group-hover:scale-110" />
                 <span className="min-w-0 text-base font-extrabold leading-tight sm:text-lg">{s.name}</span>
@@ -93,12 +95,12 @@ export default async function KidHome() {
       </nav>
 
       <nav aria-label="Миний" className="grid grid-cols-2 gap-4 sm:gap-5">
-        <Link href="/kid/land" className="group relative flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br from-[#a5ebcb] to-[#5fcf94] p-3 text-center shadow-[0_7px_0_#35a86c] transition active:translate-y-1">
+        <Link href="/kid/land" className="group relative flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br from-[#a5ebcb] to-[#5fcf94] p-3 text-center shadow-[0_7px_0_#35a86c] transition active:translate-y-1"><LinkBusy />
           <Pic e="🛖" size={76} className="transition group-hover:scale-110" />
           <span className="text-lg font-extrabold sm:text-xl">Миний нутаг</span>
           <span className="display absolute right-2 top-2 flex items-center gap-1 rounded-full bg-white px-2 py-1 text-base font-extrabold"><Pic e="⭐" size={20} />{stars}</span>
         </Link>
-        <Link href="/kid/mood" className="group flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br from-[#ffd0e4] to-[#ff9cc4] p-3 text-center shadow-[0_7px_0_#dc6c9b] transition active:translate-y-1">
+        <Link href="/kid/mood" className="group flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br from-[#ffd0e4] to-[#ff9cc4] p-3 text-center shadow-[0_7px_0_#dc6c9b] transition active:translate-y-1"><LinkBusy />
           <Pic e="💖" size={76} className="transition group-hover:scale-110" />
           <span className="text-lg font-extrabold sm:text-xl">Миний сэтгэл</span>
         </Link>

@@ -6,6 +6,7 @@ import { shuffle } from "@/lib/games";
 import { sfx } from "@/lib/sfx";
 import { speak, stopSpeaking, useVoice } from "@/lib/speech";
 import HomeButton from "@/components/HomeButton";
+import LinkBusy from "@/components/LinkBusy";
 import Mascot from "@/components/Mascot";
 import { Pic } from "@/components/Rich";
 import { saveMood } from "../../actions";
@@ -41,7 +42,7 @@ export default function MoodGame() {
         <Mascot mood="happy" size={150} className="mx-auto" />
         <h1 className="text-3xl font-extrabold">Баярлалаа!</h1>
         <p className="text-xl font-bold text-soft">Гунигтай үедээ аав ээждээ хэлээрэй. Тэд чамд туслана.</p>
-        <Link href="/kid" className="btn btn-sun text-2xl"><Pic e="🏠" size={36} /> Нүүр</Link>
+        <Link href="/kid" className="btn btn-sun text-2xl"><LinkBusy /><Pic e="🏠" size={36} /> Нүүр</Link>
       </div>
     );
   }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import { SUBJECTS, bestScores, lessonsFor, starsFor, type SubjectId } from "@/lib/curriculum";
 import HomeButton from "@/components/HomeButton";
+import LinkBusy from "@/components/LinkBusy";
 import Mascot from "@/components/Mascot";
 import { Pic } from "@/components/Rich";
 import ScrollHere from "@/components/ScrollHere";
@@ -45,7 +46,7 @@ export default async function SubjectPage({ params }: PageProps<"/kid/[subject]"
           const st = starsFor(best.get(l.id));
           const now = i === nextIdx;
           return (
-            <Link key={l.id} href={`/kid/lesson/${l.id}`} className="absolute flex w-44 -translate-x-1/2 -translate-y-10 flex-col items-center text-center" style={{ left: `${x(i)}%`, top: y(i) }}>
+            <Link key={l.id} href={`/kid/lesson/${l.id}`} className="absolute flex w-44 -translate-x-1/2 -translate-y-10 flex-col items-center text-center" style={{ left: `${x(i)}%`, top: y(i) }}><LinkBusy />
               {now && i > 1 && <ScrollHere />}
               {now && <span className="absolute -top-2 bob" style={{ [x(i) > 50 ? "right" : "left"]: 134 }}><Mascot size={74} /></span>}
               <span className={`display flex h-20 w-20 items-center justify-center rounded-full border-[5px] border-white text-3xl font-extrabold transition hover:scale-110 ${now ? "pulse-ring" : ""}`}
@@ -55,7 +56,7 @@ export default async function SubjectPage({ params }: PageProps<"/kid/[subject]"
             </Link>
           );
         })}
-        <Link href={`/kid/quiz/${id}`} className="absolute flex -translate-x-1/2 -translate-y-12 flex-col items-center" style={{ left: `${x(lessons.length)}%`, top: y(lessons.length) }}>
+        <Link href={`/kid/quiz/${id}`} className="absolute flex -translate-x-1/2 -translate-y-12 flex-col items-center" style={{ left: `${x(lessons.length)}%`, top: y(lessons.length) }}><LinkBusy />
           <span className="flex h-28 w-28 items-center justify-center rounded-full border-[5px] border-white bg-gradient-to-b from-[#ffe08a] to-[#ffae1a] shadow-[0_7px_0_#db8a00] transition hover:scale-110"><Pic e="🏆" size={76} /></span>
           <span className="mt-2 rounded-xl bg-white/95 px-4 py-1 font-extrabold shadow-sm">Сорил</span>
         </Link>

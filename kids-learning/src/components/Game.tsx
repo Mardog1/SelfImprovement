@@ -8,6 +8,7 @@ import { lessonById, lessonsFor, makeQuiz, SUBJECTS, type SubjectId } from "@/li
 import { saveResult } from "@/app/actions";
 import { sfx } from "@/lib/sfx";
 import { speak, stopSpeaking, useAutoRead, useVoice } from "@/lib/speech";
+import LinkBusy from "./LinkBusy";
 import Mascot, { type Mood } from "./Mascot";
 import Rich, { Pic } from "./Rich";
 import { Choice, Match, Memory, Order, Pairs } from "./game/quiz";
@@ -31,7 +32,7 @@ function Speaker({ text, big = false }: { text: string; big?: boolean }) {
 /** Drawn, not typed: phones show the ▶ character as a coloured emoji. */
 const Play = () => <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden className="inline-block align-[-.12em]"><path d="M6 3.5v17a1.5 1.5 0 0 0 2.3 1.3l13-8.5a1.5 1.5 0 0 0 0-2.6l-13-8.5A1.5 1.5 0 0 0 6 3.5z" /></svg>;
 
-const Exit = ({ href }: { href: string }) => <Link href={href} aria-label="Гарах" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-2xl font-black text-soft shadow">✕</Link>;
+const Exit = ({ href }: { href: string }) => <Link href={href} aria-label="Гарах" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-2xl font-black text-soft shadow"><LinkBusy />✕</Link>;
 
 export default function Game(props: Props) {
   const lesson = props.mode === "lesson" ? lessonById(props.lessonId) : undefined;
@@ -197,9 +198,9 @@ function Result({ score, total, back, onward, again }: { score: number; total: n
       <Mascot mood="happy" size={150} className="mx-auto" />
       <h2 className="text-2xl font-extrabold sm:text-3xl">{text}</h2>
       <div className="flex flex-wrap justify-center gap-4">
-        {stars > 1 && <Link className="btn btn-grass w-full text-3xl" href={onward}><Play /> Цааш явъя</Link>}
+        {stars > 1 && <Link className="btn btn-grass w-full text-3xl" href={onward}><LinkBusy /><Play /> Цааш явъя</Link>}
         <button className={`btn text-xl ${stars > 1 ? "btn-sun" : "btn-grass w-full !text-3xl"}`} onClick={again}><Pic e="🔁" size={32} /> Дахин</button>
-        <Link className="btn btn-grape text-xl" href={back}><Pic e="🗺️" size={32} /> Зам</Link>
+        <Link className="btn btn-grape text-xl" href={back}><LinkBusy /><Pic e="🗺️" size={32} /> Зам</Link>
       </div>
     </div>
   );

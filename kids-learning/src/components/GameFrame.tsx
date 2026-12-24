@@ -1,15 +1,25 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import KidLoading from "./KidLoading";
-import Scene from "./Scene";
 
 /** Runs a game page full screen. Its "back to the site" button sends "kid-home". */
 export default function GameFrame({ src, title }: { src: string; title: string }) {
   const router = useRouter();
   const frame = useRef<HTMLIFrameElement>(null);
   const [leaving, leave] = useTransition();
+  const [ready, setReady] = useState(false);
+  // Looks at the frame itself: its load event can come before this code runs, or wait for a slow font.
+  useEffect(() => {
+    const t = setInterval(() => {
+      const d = frame.current?.contentDocument;
+      if (!d || d.URL === "about:blank" || d.readyState === "loading") return;
+      clearInterval(t);
+      setReady(true);
+    }, 80);
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin === location.origin && e.source === frame.current?.contentWindow && e.data === "kid-home") leave(() => router.push("/kid"));
@@ -20,7 +30,7 @@ export default function GameFrame({ src, title }: { src: string; title: string }
   return (
     <>
       <iframe ref={frame} src={src} title={title} allow="autoplay" onLoad={() => frame.current?.contentWindow?.focus()} className="fixed inset-0 z-50 h-full w-full border-0 bg-white" />
-      {leaving && <div className="fixed inset-0 z-[60]"><Scene /><KidLoading /></div>}
+      {(leaving || !ready) && <KidLoading key={String(leaving)} cover />}
     </>
   );
 }

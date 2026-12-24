@@ -31,7 +31,7 @@ export default async function KidSwitch({ current }: { current: Kid }) {
         <div key={k.id} className="min-w-14 max-w-52 flex-1">
           {k.id === current.id ? <KidNow kid={k} i={i} /> : (
             <form action={kidEnter.bind(null, k.id)}>
-              <EnterButton className={`${chip} ${kidColor(i)} opacity-70 transition active:translate-y-1`}><Face kid={k} /></EnterButton>
+              <EnterButton avatar={k.avatar} className={`${chip} ${kidColor(i)} opacity-70 transition active:translate-y-1`}><Face kid={k} /></EnterButton>
             </form>
           )}
         </div>
