@@ -948,7 +948,7 @@ function obby(i){
 // ---------- Товчлол ----------
 function act(e){
  const b=e.target.closest('button,[data-tile],[data-put],[data-peg],#lose');if(!b||b.disabled)return;const d=b.dataset,a=d.a;
- if(a==='site'){location.href='/kid';return}
+ if(a==='site'){(parent===window?location.href='/kid':parent.postMessage('kid-home',location.origin));return}
  if(a==='home'){snd.tap();return home()}
  if(skip)return;
  if(a==='shop'){snd.tap();return shop()}

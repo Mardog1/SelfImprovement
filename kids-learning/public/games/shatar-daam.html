@@ -909,7 +909,7 @@ document.addEventListener('click',e=>{
  if(a==='hint')return hint();if(a==='undo')return undo();if(a==='say')return say(S.ask);
  if(a==='mute'){save.mute=!save.mute;keep();if(save.mute)hush();b.outerHTML=muteBtn();snd.tap();return}
  snd.tap();
- if(a==='site')location.href='/kid';else if(a==='home')home();else if(a==='game')map(b.dataset.g);
+ if(a==='site')(parent===window?location.href='/kid':parent.postMessage('kid-home',location.origin));else if(a==='home')home();else if(a==='game')map(b.dataset.g);
  else if(a==='adult')$('#adult').showModal();else if(a==='close')$('#adult').close();
  else if(a==='map')map(S.g);else if(a==='play')play(b.dataset.g,+b.dataset.l);else if(a==='start')round();
  else if(a==='again')S.match?match(S.v,S.foe):S.daily?daily(S.g):play(S.g,S.L);

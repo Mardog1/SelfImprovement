@@ -1,12 +1,17 @@
+import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { SUBJECTS, LESSONS, bestScores, lessonsFor, starsFor, todaysGames, type SubjectId } from "@/lib/curriculum";
 import AutoReadToggle from "@/components/AutoReadToggle";
+import FreshHome from "@/components/FreshHome";
 import KidSwitch, { KidNow } from "@/components/KidSwitch";
 import Mascot from "@/components/Mascot";
 import { Pic } from "@/components/Rich";
 import { kidLeave } from "../actions";
+
+// The browser may show this page again for an hour without asking; FreshHome then updates it at once.
+export const unstable_dynamicStaleTime = 3600;
 
 export default async function KidHome() {
   const { supabase, profile } = await getMe();
@@ -19,16 +24,17 @@ export default async function KidHome() {
   const mathsWeek = Math.max(0, ...lessonsFor(grade, "mat").filter((l) => best.has(l.id)).map((l) => l.week));
 
   const me = profile!;
-  // Each game is a page of its own in public/games, with a button back to /kid.
+  // Each game is a page of its own in public/games; /kid/play shows it full screen.
   const games = [
-    { name: "Робот инженер", icon: "🤖", href: `/games/robot-injener.html?p=${me.id}`, look: "from-[#7fd6f7] to-[#2f9fe0] shadow-[0_7px_0_#1c74ad]" },
-    { name: "Хурдан тоо", icon: "🐎", href: `/games/hurdan-too.html?p=${me.id}&g=${grade}&w=${mathsWeek}`, look: "from-[#ffb072] to-[#fb7526] shadow-[0_7px_0_#c4530d]" },
-    { name: "Ухаант найзууд", icon: "🧩", href: `/games/uhaant-naizuud.html?p=${me.id}`, look: "from-[#a18bff] to-[#6a48f2] shadow-[0_7px_0_#4a2cc4]" },
-    { name: "Шатар ба даам", icon: "♟️", href: `/games/shatar-daam.html?p=${me.id}`, look: "from-[#ff9a86] to-[#ec4f6f] shadow-[0_7px_0_#b5304e]" },
+    { name: "Робот инженер", icon: "🤖", href: `/kid/play/robot-injener?p=${me.id}`, look: "from-[#7fd6f7] to-[#2f9fe0] shadow-[0_7px_0_#1c74ad]" },
+    { name: "Хурдан тоо", icon: "🐎", href: `/kid/play/hurdan-too?p=${me.id}&g=${grade}&w=${mathsWeek}`, look: "from-[#ffb072] to-[#fb7526] shadow-[0_7px_0_#c4530d]" },
+    { name: "Ухаант найзууд", icon: "🧩", href: `/kid/play/uhaant-naizuud?p=${me.id}`, look: "from-[#a18bff] to-[#6a48f2] shadow-[0_7px_0_#4a2cc4]" },
+    { name: "Шатар ба даам", icon: "♟️", href: `/kid/play/shatar-daam?p=${me.id}`, look: "from-[#ff9a86] to-[#ec4f6f] shadow-[0_7px_0_#b5304e]" },
   ];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      <FreshHome render={randomUUID()} />
       <header className="flex items-center gap-3">
         <Suspense fallback={<div className="max-w-60 flex-1"><KidNow kid={me} /></div>}><KidSwitch current={me} /></Suspense>
         <div className="ml-auto flex shrink-0 gap-3">
@@ -60,10 +66,10 @@ export default async function KidHome() {
 
       <nav aria-label="Тоглоомууд" className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
         {games.map((g) => (
-          <a key={g.name} href={g.href} className={`group flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br p-3 text-center text-white transition active:translate-y-1 sm:p-5 ${g.look}`}>
+          <Link key={g.name} href={g.href} className={`group flex flex-col items-center gap-1 rounded-[28px] bg-gradient-to-br p-3 text-center text-white transition active:translate-y-1 sm:p-5 ${g.look}`}>
             <Pic e={g.icon} size={76} className="transition group-hover:scale-110" />
             <span className="text-lg font-extrabold leading-tight sm:text-xl">{g.name}</span>
-          </a>
+          </Link>
         ))}
       </nav>
 

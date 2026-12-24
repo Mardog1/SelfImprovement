@@ -614,7 +614,7 @@ document.addEventListener('click',e=>{
  if(a==='hint')return hint();if(a==='say')return say(S.ask);
  if(a==='mute'){save.mute=!save.mute;keep();if(save.mute)hush();b.outerHTML=muteBtn();snd.tap();return}
  snd.tap();
- if(a==='site')location.href='/kid';else if(a==='home')home();else if(a==='game')map(b.dataset.g);else if(a==='friends')friendsPage();
+ if(a==='site')(parent===window?location.href='/kid':parent.postMessage('kid-home',location.origin));else if(a==='home')home();else if(a==='game')map(b.dataset.g);else if(a==='friends')friendsPage();
  else if(a==='adult')$('#adult').showModal();else if(a==='close')$('#adult').close();
  else if(a==='map')map(S.g);else if(a==='play')play(b.dataset.g,+b.dataset.l);else if(a==='again')play(S.g,S.L);
  else if(a==='next')S.L<LEVELS?play(S.g,S.L+1):map(S.g);

@@ -516,7 +516,7 @@ document.addEventListener('click',e=>{
  if(a==='clear')return clearBox();if(a==='say')return say(S.say);
  if(a==='mute'){save.mute=!save.mute;keep();if(save.mute)hush();b.outerHTML=muteBtn();snd.tap();return}
  snd.tap();
- if(a==='site')location.href='/kid';else if(a==='home')home();else if(a==='grade'){grade=+b.dataset.g;home()}
+ if(a==='site')(parent===window?location.href='/kid':parent.postMessage('kid-home',location.origin));else if(a==='home')home();else if(a==='grade'){grade=+b.dataset.g;home()}
  else if(a==='way')(save.st[w]||[])[0]?wayPage(w):learn(w);else if(a==='learn')learn(w);else if(a==='race')race(w);else if(a==='fest')race('mix'+grade);
  else if(a==='back'){const id=S.w?.id;S.mode==='race'&&S.id.startsWith('mix')||!starsOf(id||S.id)?home():wayPage(S.mode==='race'?S.id:id)}
  else if(a==='start'){S.on=true;$('.scene').style.setProperty('--run','running');$('.cnt').hidden=false;hoof();ask()}
