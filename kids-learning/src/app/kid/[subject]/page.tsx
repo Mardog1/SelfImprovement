@@ -46,19 +46,20 @@ export default async function SubjectPage({ params }: PageProps<"/kid/[subject]"
           const st = starsFor(best.get(l.id));
           const now = i === nextIdx;
           return (
-            <Link key={l.id} href={`/kid/lesson/${l.id}`} className="absolute flex w-44 -translate-x-1/2 -translate-y-10 flex-col items-center text-center" style={{ left: `${x(i)}%`, top: y(i) }}><LinkBusy />
+            <Link key={l.id} href={`/kid/lesson/${l.id}`} className="group absolute flex w-44 -translate-x-1/2 -translate-y-10 flex-col items-center text-center" style={{ left: `${x(i)}%`, top: y(i) }}><LinkBusy />
               {now && i > 1 && <ScrollHere />}
               {now && <span className="absolute -top-2 bob" style={{ [x(i) > 50 ? "right" : "left"]: 134 }}><Mascot size={74} /></span>}
-              <span className={`display flex h-20 w-20 items-center justify-center rounded-full border-[5px] border-white text-3xl font-extrabold transition hover:scale-110 ${now ? "pulse-ring" : ""}`}
+              <span className={`display flex h-20 w-20 items-center justify-center rounded-full border-[5px] border-white text-3xl font-extrabold origin-bottom transition group-hover:scale-110 ${now ? "pulse-ring" : ""}`}
                 style={st || now ? { background: `linear-gradient(160deg, ${s.from}, ${s.to})`, color: "#fff", boxShadow: now ? undefined : `0 6px 0 ${s.edge}` } : { background: "#eceaf6", color: "#8a88ab", boxShadow: "0 6px 0 #c9c5de" }}>{i + 1}</span>
-              {st > 0 && <span className="-mt-3 flex rounded-full bg-white px-2 py-0.5 shadow">{[0, 1, 2].map((k) => <Pic key={k} e="⭐" size={20} className={k < st ? "" : "opacity-20 grayscale"} />)}</span>}
-              <span className="mt-1.5 rounded-xl bg-white/95 px-3 py-1 text-sm font-extrabold leading-tight shadow-sm">{l.title}</span>
+              {/* relative: the stars and the name stay in front of the circle when it grows */}
+              {st > 0 && <span className="relative -mt-3 flex rounded-full bg-white px-2 py-0.5 shadow">{[0, 1, 2].map((k) => <Pic key={k} e="⭐" size={20} className={k < st ? "" : "opacity-20 grayscale"} />)}</span>}
+              <span className="relative mt-1.5 rounded-xl bg-white/95 px-3 py-1 text-sm font-extrabold leading-tight shadow-sm">{l.title}</span>
             </Link>
           );
         })}
-        <Link href={`/kid/quiz/${id}`} className="absolute flex -translate-x-1/2 -translate-y-12 flex-col items-center" style={{ left: `${x(lessons.length)}%`, top: y(lessons.length) }}><LinkBusy />
-          <span className="flex h-28 w-28 items-center justify-center rounded-full border-[5px] border-white bg-gradient-to-b from-[#ffe08a] to-[#ffae1a] shadow-[0_7px_0_#db8a00] transition hover:scale-110"><Pic e="🏆" size={76} /></span>
-          <span className="mt-2 rounded-xl bg-white/95 px-4 py-1 font-extrabold shadow-sm">Сорил</span>
+        <Link href={`/kid/quiz/${id}`} className="group absolute flex -translate-x-1/2 -translate-y-12 flex-col items-center" style={{ left: `${x(lessons.length)}%`, top: y(lessons.length) }}><LinkBusy />
+          <span className="flex h-28 w-28 items-center justify-center rounded-full border-[5px] border-white bg-gradient-to-b from-[#ffe08a] to-[#ffae1a] shadow-[0_7px_0_#db8a00] origin-bottom transition group-hover:scale-110"><Pic e="🏆" size={76} /></span>
+          <span className="relative mt-2 rounded-xl bg-white/95 px-4 py-1 font-extrabold shadow-sm">Сорил</span>
         </Link>
       </div>
     </div>
