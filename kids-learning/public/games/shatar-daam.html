@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Rubik:wght@800&display=swap">
 <style>
 :root{color-scheme:light;--ink:#2b2a4c;--soft:#6d6c8f;--paper:#fffdf8;--line:#e7e3f4;--grass:#3ecf8e;--sun:#ffb930;--grape:#7c5cfc;--sky:#8fd3ff;--rose:#ff5d7d}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*,::before,::after{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--sky);color:var(--ink);font:800 18px/1.35 Nunito,"Segoe UI",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -85,9 +85,9 @@ h1,h2,.num{font-family:Rubik,Nunito,"Segoe UI",system-ui,sans-serif;font-weight:
 .ask span::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-8px;border:8px solid transparent;border-right-color:#fff;border-left:0}
 .coach svg{width:40px;height:44px}.coach.no{opacity:.55}.coach.no svg{filter:grayscale(1)}
 .arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible}
-.arr path{fill:none;stroke:var(--sun);stroke-width:.17;stroke-linecap:round;stroke-linejoin:round}.arr .tip{fill:var(--sun);stroke-width:.06}
-.arr.no path{stroke:var(--rose)}.arr.no .tip{fill:var(--rose)}.arr path.rim{stroke:#fff;stroke-width:.3}
-.q>svg.bdg{inset:auto;right:-9%;top:-12%;width:46%;height:46%;z-index:5;animation:pop .3s both}
+.arr path{fill:none;stroke:var(--sun);stroke-width:.12;stroke-linecap:round;stroke-linejoin:round}.arr .tip{fill:var(--sun);stroke-width:.05}
+.arr.no path{stroke:var(--rose)}.arr.no .tip{fill:var(--rose)}.arr path.rim{stroke:#fff;stroke-width:.22}
+.q>svg.bdg{inset:auto;right:1%;top:1%;width:40%;height:40%;z-index:5;animation:pop .3s both}
 #stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 10px 10px}
 .bd{position:relative;flex:none;width:var(--bd);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:14px;box-shadow:0 0 0 6px #fff,0 12px 0 1px #2b2a4c26;touch-action:none;overflow:visible}
 .q{position:relative;background:#fdf0cf;overflow:visible;cursor:default}
@@ -98,7 +98,7 @@ h1,h2,.num{font-family:Rubik,Nunito,"Segoe UI",system-ui,sans-serif;font-weight:
 .q.last{background:#ffe08a}.q.k.last{background:#e3c055}
 .q.sel{box-shadow:inset 0 0 0 4px var(--grape)}
 .q.dot::after{content:"";position:absolute;left:34%;top:34%;width:32%;height:32%;border-radius:50%;background:var(--grape);box-shadow:0 0 0 3px #fff;pointer-events:none}
-.q.dot.full::after{left:4%;top:4%;width:92%;height:92%;background:none;border:4px solid var(--grape);box-shadow:none}
+.q.dot.full::after{left:3%;top:3%;width:94%;height:94%;background:none;border:4px solid var(--grape);border-radius:28%;box-shadow:none}
 .q.fire{background:#ff8ba1!important;animation:fire .5s 3}
 @keyframes fire{50%{background:#ff4d6d}}
 .q.can{box-shadow:inset 0 0 0 5px var(--sun)}
@@ -620,10 +620,16 @@ const cell=q=>$(`.bd [data-q="${q}"]`);
 const nameOf=q=>{const v=V.b[q];return 'abcdefgh'[X(q)]+(8-Y(q))+(v?`, ${v>0?'цагаан':'хар'} ${NAMES[V.k][Math.abs(v)]}`:'')};
 const boardHtml=()=>`<div class="bd">${range(64).map(q=>`<button class="q ${(X(q)+Y(q))&1?'k':''}" data-q="${q}"></button>`).join('')}<svg class="arr" viewBox="0 0 8 8" aria-hidden="true"></svg></div>`;
 // An arrow along the squares: yellow for a good idea, red for a danger.
+// It runs from the edge of one piece to the edge of the other, so that both stay in sight.
 function arrow(qs,c='go'){
- const e=$('.arr');if(!e)return;const p=qs.map(q=>[X(q)+.5,Y(q)+.5]),[g,h]=p.at(-1),[u,v]=p.at(-2),l=Math.hypot(g-u,h-v),i=(g-u)/l,j=(h-v)/l,x=g-i*.26,y=h-j*.26;
- p[p.length-1]=[x-i*.42,y-j*.42];const line=p.map(a=>a.map(n=>n.toFixed(2)).join(' ')).join('L'),tip=`M${[[x,y],[x-i*.5-j*.32,y-j*.5+i*.32],[x-i*.5+j*.32,y-j*.5-i*.32]].map(a=>a.map(n=>n.toFixed(2)).join(' ')).join('L')}z`;
- e.setAttribute('class','arr '+c);e.innerHTML=`<path d="M${line}" class="rim"/><path d="${tip}" class="rim"/><path d="M${line}"/><path d="${tip}" class="tip"/>`;
+ const e=$('.arr');if(!e)return;const p=qs.map(q=>[X(q)+.5,Y(q)+.5]),n=p.length-1,txt=v=>v.map(k=>k.toFixed(2)).join(' ');
+ const off=([x,y],[u,v],by)=>{const l=Math.hypot(u-x,v-y);return [x+(u-x)/l*by,y+(v-y)/l*by]}; // a point `by` squares from the first towards the second
+ // A jump in draughts bows upwards, round the face of the piece it takes.
+ const bow=p.slice(1).map(([u,v],i)=>{const [x,y]=p[i],side=u>x===v>y?1:-1,hop=V.k==='d'&&Math.abs(u-x)===2?.5:0;return [(x+u)/2+side*hop,(y+v)/2-hop]});
+ const end=off(p[n],bow[n-1],V.b[qs[n]]?.36:.2),neck=off(end,bow[n-1],.2),back=off(end,bow[n-1],.3),i=(end[0]-back[0])/.3*.19,j=(end[1]-back[1])/.3*.19;
+ p[0]=off(p[0],bow[0],V.b[qs[0]]?.34:0);p[n]=neck;
+ const line='M'+txt(p[0])+bow.map((b,i)=>'Q'+txt(b)+' '+txt(p[i+1])).join(''),tip='M'+[end,[back[0]-j,back[1]+i],[back[0]+j,back[1]-i]].map(txt).join('L')+'z';
+ e.setAttribute('class','arr '+c);e.innerHTML=`<path d="${line}" class="rim"/><path d="${tip}" class="rim"/><path d="${line}"/><path d="${tip}" class="tip"/>`;
 }
 const arrowOf=(m,c)=>arrow([m.f,...m.path],c),noArrow=()=>{const e=$('.arr');if(e)e.innerHTML=''};
 const badgeSvg=good=>`<svg viewBox="0 0 48 48" class="bdg" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="${good?'#2fbf80':'#ff5d7d'}" stroke="#fff" stroke-width="5"/>${good?ln('M14 25l7 7 13-15','#fff',6):ln('M16 16l16 16M32 16 16 32','#fff',6)}</svg>`;
