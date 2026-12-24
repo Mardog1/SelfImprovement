@@ -18,9 +18,10 @@ export default async function AdminPage() {
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-6 p-6">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <h1 className="text-3xl font-extrabold">Админ</h1>
         <Link href="/parent" className="text-sky-700">Эцэг эхийн булан</Link>
+        <Link href="/kid-login" className="rounded-full bg-grape px-4 py-1.5 font-extrabold text-white">Хүүхэд тоглох</Link>
         <Link href="/margad" className="text-sky-700">Миний IT сургалт</Link>
         <form action={signOut} className="ml-auto"><button className="rounded-lg border px-3 py-1 text-sm">Гарах</button></form>
       </div>

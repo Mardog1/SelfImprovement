@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { SUBJECTS, LESSONS, bestScores, lessonsFor, starsFor, todaysGames, type SubjectId } from "@/lib/curriculum";
+import KidSwitch from "@/components/KidSwitch";
 import Mascot from "@/components/Mascot";
 import { Pic } from "@/components/Rich";
 
@@ -14,6 +16,7 @@ export default async function KidHome() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-7">
+      <Suspense fallback={null}><KidSwitch current={profile!.id} /></Suspense>
       <section className="relative overflow-hidden rounded-[36px] bg-white/90 p-5 shadow-xl sm:p-7">
         <div className="flex items-end gap-3">
           <Mascot mood="happy" size={104} className="shrink-0" />

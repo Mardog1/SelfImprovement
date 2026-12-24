@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe, type Profile } from "@/lib/supabase/server";
 import { SUBJECTS, LESSONS, lessonsFor, type SubjectId } from "@/lib/curriculum";
+import AvatarPicker from "@/components/AvatarPicker";
 import MoodReport from "@/components/MoodReport";
 import { Pic } from "@/components/Rich";
 import SuggestButton from "@/components/SuggestButton";
@@ -35,6 +36,7 @@ export default async function ChildPage({ params }: PageProps<"/parent/child/[id
           <p className="text-slate-500">{grade}-р анги · {rs.length} тоглоом · нийт {minutes} минут</p>
         </div>
       </div>
+      <AvatarPicker childId={child.id} avatar={child.avatar} />
 
       <section className="card space-y-4">
         <h2 className="text-xl font-extrabold">Хичээлээр ахиц</h2>

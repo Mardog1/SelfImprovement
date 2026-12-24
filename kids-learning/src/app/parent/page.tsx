@@ -35,7 +35,7 @@ export default async function ParentHome() {
           );
         })}
       </div>
-      <AddChild />
+      <AddChild taken={(kids ?? []).map((k) => k.avatar)} />
       <DeviceCard />
       <VoiceCheck />
     </div>

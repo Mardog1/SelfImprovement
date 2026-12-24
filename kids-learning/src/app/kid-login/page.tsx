@@ -3,6 +3,7 @@ import EnterButton from "@/components/EnterButton";
 import Mascot from "@/components/Mascot";
 import { Pic } from "@/components/Rich";
 import Scene from "@/components/Scene";
+import { kidColor } from "@/lib/avatars";
 import { deviceKids } from "@/lib/family";
 import { kidEnter } from "../actions";
 
@@ -24,9 +25,9 @@ export default async function KidLogin() {
         <p className="card text-lg">Аав, ээж чинь эхлээд <Link className="font-extrabold text-grape" href="/login">эцэг эхийн буланд</Link> чамайг нэмнэ.</p>
       )}
       <div className="grid gap-6 sm:grid-cols-2">
-        {(kids ?? []).map((k) => (
+        {(kids ?? []).map((k, i) => (
           <form key={k.id} action={kidEnter.bind(null, k.id)}>
-            <EnterButton className={`group w-full rounded-[40px] p-7 text-white transition active:translate-y-1 ${k.grade === 2 ? "bg-gradient-to-b from-[#a18bff] to-[#6a48f2] shadow-[0_9px_0_#4a2cc4]" : "bg-gradient-to-b from-[#ffc65c] to-[#ff9a1f] shadow-[0_9px_0_#cf7400]"}`}>
+            <EnterButton className={`group w-full rounded-[40px] p-7 text-white transition active:translate-y-1 ${kidColor(i)}`}>
               <span className="mx-auto flex h-44 w-44 items-center justify-center rounded-full bg-white/30"><Pic e={k.avatar} size={132} className="transition group-hover:scale-110" /></span>
               <span className="display mt-4 block text-3xl font-extrabold">{k.display_name}</span>
               <span className="mt-1 block text-xl font-bold">{k.grade}-р анги</span>

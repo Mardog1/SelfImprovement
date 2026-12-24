@@ -7,6 +7,7 @@ import { analyzeMood } from "@/lib/mood-analysis";
 import { deviceKidEmail, familyCodeOk, forgetDevice, trustDevice } from "@/lib/family";
 import { createHmac, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
+import { AVATARS } from "@/lib/avatars";
 import { revalidatePath } from "next/cache";
 import { supabaseReady, supabaseSecretKey } from "@/lib/supabase/env";
 import { createClient, createServiceClient, getMe } from "@/lib/supabase/server";
@@ -97,6 +98,23 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/");
+}
+
+/** The door in a child's page: straight to the pictures, so the next child can tap theirs. */
+export async function kidLeave() {
+  const supabase = await createClient();
+  // Only this device: the same child may be playing on another one.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/kid-login");
+}
+
+/** A parent changes the picture a child taps. Row level security limits it to their own children. */
+export async function setChildAvatar(childId: string, avatar: string) {
+  if (typeof childId !== "string" || !UUID.test(childId) || !AVATARS.includes(avatar)) return;
+  const { supabase, profile } = await getMe();
+  if (!profile || (profile.role !== "parent" && profile.role !== "admin")) return;
+  await supabase.from("profiles").update({ avatar }).eq("id", childId).eq("role", "child");
+  revalidatePath("/parent", "layout");
 }
 
 /** A signed-in parent allows or stops children entering on this device. */

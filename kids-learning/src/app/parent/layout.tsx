@@ -13,6 +13,7 @@ export default async function ParentLayout({ children }: LayoutProps<"/parent">)
         <Link href="/parent" className="text-xl font-extrabold text-grape">Эцэг эхийн булан</Link>
         <Link href="/parent/plan" className="text-slate-600 hover:text-grape">Хичээлийн төлөвлөгөө</Link>
         {profile.role === "admin" && <Link href="/admin" className="text-slate-600 hover:text-grape">Админ</Link>}
+        <Link href="/kid-login" className="rounded-full bg-grape px-4 py-1.5 font-extrabold text-white">Хүүхэд тоглох</Link>
         <span className="ml-auto text-sm text-slate-500">{profile.display_name}</span>
         <form action={signOut}><button className="rounded-lg border px-3 py-1 text-sm">Гарах</button></form>
       </header>
