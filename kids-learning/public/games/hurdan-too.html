@@ -45,7 +45,7 @@ h1,h2,.num{font-family:Rubik,Nunito,"Segoe UI",system-ui,sans-serif;font-weight:
 .seg{display:flex;gap:6px;margin:16px auto 4px;padding:5px;background:#ffffffb8;border-radius:26px;width:max-content}
 .seg button{padding:9px 20px;border-radius:21px;min-height:44px}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-.road{position:relative;height:calc(var(--n)*150px)}
+.road{position:relative;margin-top:14px;height:calc(var(--n)*150px)}
 .road>svg{position:absolute;inset:0;width:100%;height:100%}
 .st{position:absolute;width:210px;margin-left:-105px;display:grid;justify-items:center;transition:transform .1s}
 .st:active{transform:scale(.96)}
@@ -311,6 +311,7 @@ function spoken(eq){
 }
 
 /* ---------- screens ---------- */
+// A child's grade comes from the profile; only the page opened on its own, with no profile, lets you choose it.
 let run=0,S=null,redraw=null,grade=GRADE;     // run changes with every screen, so late timers know to stop
 const enter=()=>{run++;S=null;redraw=null;hush();$('#hand')?.remove();return run};
 const btn=(a,i,l)=>`<button class="rnd" data-a="${a}" aria-label="${l}">${I[i]}</button>`;
@@ -332,7 +333,7 @@ function home(){
  const road='M'+pt(0)+list.slice(1).map((_,i)=>`C${X[i]} ${i*150+140} ${X[i+1]} ${i*150+134} ${pt(i+1)}`).join('');
  app.innerHTML=`<div class="bar">${KID?btn('site','home','Сайт руу буцах'):''}<h1>Хурдан тоо</h1><span class="sum num">${I.star}${t}</span>${muteBtn()}</div>
  <div class="scroll"><div class="home"><div class="top"><button class="tile" data-a="stable">${horse(save.horse,false)}Миний адуу</button><button class="tile fest" data-a="fest" ${fest?'':'disabled'}>${FEST}${fest?'Наадам'+(best?`: ${best}`:''):'Наадам: 2 арга сур'}</button></div>
- <div class="seg" role="group" aria-label="Анги">${[1,2].map(g=>`<button data-a="grade" data-g="${g}" aria-pressed="${g===grade}">${g}-р анги</button>`).join('')}</div>
+ ${KID?'':`<div class="seg" role="group" aria-label="Анги">${[1,2].map(g=>`<button data-a="grade" data-g="${g}" aria-pressed="${g===grade}">${g}-р анги</button>`).join('')}</div>`}
  <div class="road" style="--n:${list.length}"><svg viewBox="0 0 100 ${list.length*150}" preserveAspectRatio="none" aria-hidden="true"><path d="${road}" fill="none" stroke="#f3dcae" stroke-width="30" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${road}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 15" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
  ${list.map((w,i)=>`<button class="st ${w===cur?'cur':''} ${X[i]>50?'rt':''}" style="left:${X[i]}%;top:${i*150+20}px;--c:${w.c}" data-a="way" data-w="${w.id}"><span class="num">${w.ex}</span><b>${w.name}</b><span role="img" aria-label="${starsOf(w.id)} од">${row3(w.id)}</span>${w===cur?`<i class="me">${horse()}</i>`:''}</button>`).join('')}</div>
  <button class="adult" data-a="adult">Эцэг эхэд</button></div></div>`;
@@ -354,7 +355,7 @@ function adult(){
  $('#adult').innerHTML=`<h2 id="adh" tabindex="-1" autofocus>Эцэг эхэд</h2>
  <p>Хүүхэд аргаа эхлээд цаггүй, зургаар сурна. Дараа нь 1 минут давхиж, зөвхөн өөрийнхөө өмнөх рекордтой уралдана. Бүдэг морь бол хүүхдийн өөрийн хамгийн сайн уралдаан.</p>
  <h3><label for="pin">Сургууль дээрээ одоо юу үзэж байна?</label></h3>
- <select id="pin"><option value="">Сайтын хичээлийн явцаас автоматаар</option><optgroup label="1-р анги">${opt(1)}</optgroup><optgroup label="2-р анги">${opt(2)}</optgroup></select>
+ <select id="pin"><option value="">Сайтын хичээлийн явцаас автоматаар</option>${KID?opt(GRADE):`<optgroup label="1-р анги">${opt(1)}</optgroup><optgroup label="2-р анги">${opt(2)}</optgroup>`}</select>
  <h3>Явц</h3>${done.length?`<table><tr><th>Арга</th><th>Рекорд</th><th>Зөв</th><th>Давтах бодлого</th></tr>${done.map(w=>`<tr><td>${w.name}</td><td>${save.best[w.id]||'–'}</td><td>${save.acc[w.id]===undefined?'–':save.acc[w.id]+'%'}</td><td>${hard(w)}</td></tr>`).join('')}</table>`:'<p>Одоогоор тоглоогүй байна.</p>'}
  <h3>Зөвлөгөө</h3><p>Өдөрт 5–10 минут хангалттай. Ах дүүсийг хооронд нь бүү харьцуулаарай. Зөв хариу 80%-д хүрэхгүй бол уралдуулахаас өмнө аргыг нь дахин үзүүлээрэй.</p>
  <p>Явц зөвхөн энэ төхөөрөмж дээр хадгалагдана.</p><button data-a="close">Ойлголоо</button>`;
@@ -524,7 +525,7 @@ document.addEventListener('click',e=>{
 });
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>redraw?.(),120)});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-if(wayOf(save.pin))grade=wayOf(save.pin).g;
+if(!KID&&wayOf(save.pin))grade=wayOf(save.pin).g;
 home();
 </script>
 </body>
