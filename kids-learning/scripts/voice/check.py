@@ -23,6 +23,10 @@ model = AutoModelForCTC.from_pretrained(str(MODEL), dtype=torch.float16).cuda().
 blank = model.config.pad_token_id; ears = Wav2Vec2FeatureExtractor(sampling_rate=16000, do_normalize=True, return_attention_mask=True)
 clean = lambda t: re.sub(r"\s+", " ", re.sub(r"[^а-яёөү ]", " ", t.lower())).strip()
 
+# The question sample ends in "... юм бэ?" and short clips sometimes begin with that tail.
+STRAY = re.compile(r"(юм|ийм|бэ|бээ|вэ|би|э|ээ)\b")
+stray = lambda want, heard: bool(STRAY.match(heard)) and not STRAY.match(want)
+
 def distance(x, y):
     p = list(range(len(y) + 1))
     for i, c in enumerate(x):
@@ -46,7 +50,7 @@ with torch.inference_mode():
             loss = torch.nn.functional.ctc_loss(l[:m, None], torch.tensor([ids]), torch.tensor([m]), torch.tensor([len(ids)]), blank=blank, reduction="sum", zero_infinity=False).item()
             best = l[:m].argmax(-1).tolist(); heard = clean("".join(chars[c].replace("|", " ") for c, p in zip(best, [None] + best) if c != p and c != blank and not chars[c].startswith(("[", "<"))))
             free = -l[:m].max(-1).values.sum().item()      # how sure the recogniser is of what it heard itself
-            res[f.stem] = dict(error=round((loss - free) / len(ids), 3), cer=round(distance(want.replace(" ", ""), heard.replace(" ", "")) / len(want.replace(" ", "")), 3), want=want, heard=heard, sec=round(len(wav[part.index(f)]) / 16000 - .6, 2))
+            res[f.stem] = dict(error=round((loss - free) / len(ids) + stray(want, heard), 3), cer=round(distance(want.replace(" ", ""), heard.replace(" ", "")) / len(want.replace(" ", "")), 3), want=want, heard=heard, sec=round(len(wav[part.index(f)]) / 16000 - .6, 2))
 if a.pick:
     old = json.loads((HERE / f"{a.version}-check.json").read_text(encoding="utf-8")); better = 0
     for k in {s[:14] for s in res}:

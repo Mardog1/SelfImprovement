@@ -43,19 +43,21 @@ if __name__ == "__main__":
     todo = [x for x in todo if not (out / f"{name(*x)}.mp3").exists()]
     todo.sort(key=lambda x: (x[0], lines[x[1]]["mood"], len(lines[x[1]]["say"])))
     print(len(todo), "clips to make", flush=True)
+    # Every second extra take uses the calm explaining sample: the question one sometimes leaks into short clips.
+    mood = lambda n, k: "тайлбар" if n in (3, 5) else lines[k]["mood"]
     base = OmniVoice.from_pretrained("k2-fsa/OmniVoice", device_map="cuda:0", dtype=torch.float16)
     model = PeftModel.from_pretrained(base, str(VOICE / "adapter")).merge_and_unload().eval()
     refs = torch.load(VOICE / "refs.pt")
     prompt = {m: VoiceClonePrompt(r["tok"].long().cuda(), r["text"], .1) for m, r in refs.items()}
     t0 = time.time(); silent = []
     for i in range(0, len(todo), 8):
-        part = todo[i:i + 8]; keys = [k for _, k in part]; say = [lines[k]["say"] for k in keys]
+        part = todo[i:i + 8]; say = [lines[k]["say"] for _, k in part]
         torch.manual_seed(1000 * part[0][0] + i)
-        ys = model.generate(text=say, language="mn", voice_clone_prompt=[prompt[lines[k]["mood"]] for k in keys], duration=[seconds(s) for s in say])
+        ys = model.generate(text=say, language="mn", voice_clone_prompt=[prompt[mood(n, k)] for n, k in part], duration=[seconds(s) for s in say])
         for (n, k), s, y in zip(part, say, ys):
             y = finish(y, s)
             if y is None: silent.append(k); continue
             tmp = out / f"{name(n, k)}.part"; sf.write(str(tmp), y, SR, format="MP3", subtype="MPEG_LAYER_III", bitrate_mode="CONSTANT", compression_level=.8)
             os.replace(tmp, out / f"{name(n, k)}.mp3")
-        if i % 80 == 0: print(f"{i + len(keys)}/{len(todo)}  {time.time() - t0:.0f}s", flush=True)
+        if i % 80 == 0: print(f"{i + len(part)}/{len(todo)}  {time.time() - t0:.0f}s", flush=True)
     print("silent:", silent); print("SITE_DONE", flush=True)
