@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import confetti from "canvas-confetti";
 import { isScored, type Question } from "@/lib/games";
-import { lessonById, makeQuiz, SUBJECTS, type SubjectId } from "@/lib/curriculum";
+import { lessonById, lessonsFor, makeQuiz, SUBJECTS, type SubjectId } from "@/lib/curriculum";
 import { saveResult } from "@/app/actions";
 import { sfx } from "@/lib/sfx";
 import { speak, stopSpeaking, useAutoRead, useVoice } from "@/lib/speech";
@@ -27,6 +27,11 @@ function Speaker({ text, big = false }: { text: string; big?: boolean }) {
     </button>
   );
 }
+
+/** Drawn, not typed: phones show the ▶ character as a coloured emoji. */
+const Play = () => <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden className="inline-block align-[-.12em]"><path d="M6 3.5v17a1.5 1.5 0 0 0 2.3 1.3l13-8.5a1.5 1.5 0 0 0 0-2.6l-13-8.5A1.5 1.5 0 0 0 6 3.5z" /></svg>;
+
+const Exit = ({ href }: { href: string }) => <Link href={href} aria-label="Гарах" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-2xl font-black text-soft shadow">✕</Link>;
 
 export default function Game(props: Props) {
   const lesson = props.mode === "lesson" ? lessonById(props.lessonId) : undefined;
@@ -54,17 +59,26 @@ export default function Game(props: Props) {
 
   if (!questions) {
     return (
-      <div className="card pop mx-auto max-w-xl space-y-6 text-center">
+      <div className="mx-auto max-w-xl space-y-4">
+      <Exit href={back} />
+      <div className="card pop space-y-6 text-center">
         <div className="flex items-end justify-center gap-2"><Mascot size={130} /><Pic e={props.mode === "quiz" ? "🏆" : SUBJECTS[subject].icon} size={92} className="bob mb-6" /></div>
         <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{title}</h1>
         <div className="flex items-center justify-center gap-3"><p className="text-xl font-bold text-soft"><Rich>{intro}</Rich></p><Speaker text={`${title}. ${intro}`} /></div>
-        <button className="btn btn-grass px-14 py-5 text-3xl" onClick={start}>Тоглоё!</button>
+        <button className="btn btn-grass px-14 py-5 text-3xl" onClick={start}><Play /> Тоглоё!</button>
+      </div>
       </div>
     );
   }
 
   const total = Math.max(1, questions.filter(isScored).length);
-  if (i >= questions.length) return <Result score={score} total={total} back={back} again={start} />;
+  if (i >= questions.length) {
+    // The next lesson on the road, one tap away; after the last one comes the quiz.
+    const road = lesson ? lessonsFor(grade, subject) : [];
+    const after = road[road.findIndex((l) => l.id === lesson?.id) + 1];
+    const onward = !lesson ? back : after ? `/kid/lesson/${after.id}` : `/kid/quiz/${subject}`;
+    return <Result score={score} total={total} back={back} onward={onward} again={start} />;
+  }
 
   const q = questions[i];
   const next = (firstTry: boolean) => {
@@ -86,7 +100,7 @@ export default function Game(props: Props) {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4">
       <div className="flex items-center gap-4">
-        <Link href={back} aria-label="Гарах" className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-2xl font-black text-soft shadow">✕</Link>
+        <Exit href={back} />
         <div className="h-6 flex-1 overflow-hidden rounded-full bg-white p-1 shadow">
           <div className="h-full rounded-full bg-gradient-to-r from-[#ffd257] to-[#ffae1a] transition-all duration-500" style={{ width: `${Math.max(6, (i / questions.length) * 100)}%` }} />
         </div>
@@ -156,7 +170,8 @@ function Round({ q, n, next }: { q: Question; n: number; next: (firstTry: boolea
       {q.kind === "echo" && <Echo q={q} {...p} />}
       {q.kind === "mix" && <Mix q={q} {...p} />}
       {q.kind === "move" && <Move q={q} {...p} />}
-      <div className="flex min-h-[92px] items-end gap-3" aria-live="polite">
+      {/* Stays on screen while it speaks, also when the question is taller than the phone. */}
+      <div className={`flex min-h-[92px] items-end gap-3 ${say ? "pointer-events-none sticky bottom-3 z-10" : ""}`} aria-live="polite">
         <Mascot mood={mood} size={78} className={state === "yes" ? "hop" : ""} />
         {say && <p className={`pop mb-4 rounded-2xl rounded-bl-sm px-5 py-3 text-lg font-extrabold ${state === "yes" ? "bg-[#e6fbf1] text-[#14794d]" : "bg-[#fff1d6] text-[#8a5600]"}`}><Rich>{say}</Rich></p>}
       </div>
@@ -164,7 +179,7 @@ function Round({ q, n, next }: { q: Question; n: number; next: (firstTry: boolea
   );
 }
 
-function Result({ score, total, back, again }: { score: number; total: number; back: string; again: () => void }) {
+function Result({ score, total, back, onward, again }: { score: number; total: number; back: string; onward: string; again: () => void }) {
   const ratio = score / total;
   const stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1;
   const text = stars === 3 ? "Чи жинхэнэ баатар!" : stars === 2 ? "Маш сайн!" : "Сайн оролдлоо! Дахиад тоглоё.";
@@ -182,8 +197,9 @@ function Result({ score, total, back, again }: { score: number; total: number; b
       <Mascot mood="happy" size={150} className="mx-auto" />
       <h2 className="text-2xl font-extrabold sm:text-3xl">{text}</h2>
       <div className="flex flex-wrap justify-center gap-4">
-        <button className="btn btn-sun text-xl" onClick={again}>Дахин тоглох</button>
-        <Link className="btn btn-grass text-xl" href={back}>Цааш явъя</Link>
+        {stars > 1 && <Link className="btn btn-grass w-full text-3xl" href={onward}><Play /> Цааш явъя</Link>}
+        <button className={`btn text-xl ${stars > 1 ? "btn-sun" : "btn-grass w-full !text-3xl"}`} onClick={again}><Pic e="🔁" size={32} /> Дахин</button>
+        <Link className="btn btn-grape text-xl" href={back}><Pic e="🗺️" size={32} /> Зам</Link>
       </div>
     </div>
   );

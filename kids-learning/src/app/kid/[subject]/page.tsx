@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import { SUBJECTS, bestScores, lessonsFor, starsFor, type SubjectId } from "@/lib/curriculum";
+import HomeButton from "@/components/HomeButton";
 import Mascot from "@/components/Mascot";
 import { Pic } from "@/components/Rich";
+import ScrollHere from "@/components/ScrollHere";
 import Scene from "@/components/Scene";
 
 const COLS = [50, 76, 58, 26, 42]; // horizontal place (%) of the stops along the winding road
@@ -28,8 +30,8 @@ export default async function SubjectPage({ params }: PageProps<"/kid/[subject]"
   return (
     <div className="mx-auto max-w-2xl">
       <Scene tone={s.tone} gers={false} />
-      <div className="flex items-center gap-4 rounded-[28px] p-4 text-white" style={{ background: `linear-gradient(120deg, ${s.from}, ${s.to})`, boxShadow: `0 7px 0 ${s.edge}` }}>
-        <Link href="/kid" aria-label="Буцах" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/30 text-3xl font-black">‹</Link>
+      <div className="sticky top-3 z-20 flex items-center gap-4 rounded-[28px] px-4 py-2.5 text-white" style={{ background: `linear-gradient(120deg, ${s.from}, ${s.to})`, boxShadow: `0 7px 0 ${s.edge}` }}>
+        <HomeButton />
         <h1 className="flex-1 text-xl font-extrabold sm:text-3xl">{s.name}</h1>
         <Pic e={s.icon} size={64} />
       </div>
@@ -44,6 +46,7 @@ export default async function SubjectPage({ params }: PageProps<"/kid/[subject]"
           const now = i === nextIdx;
           return (
             <Link key={l.id} href={`/kid/lesson/${l.id}`} className="absolute flex w-44 -translate-x-1/2 -translate-y-10 flex-col items-center text-center" style={{ left: `${x(i)}%`, top: y(i) }}>
+              {now && i > 1 && <ScrollHere />}
               {now && <span className="absolute -top-2 bob" style={{ [x(i) > 50 ? "right" : "left"]: 134 }}><Mascot size={74} /></span>}
               <span className={`display flex h-20 w-20 items-center justify-center rounded-full border-[5px] border-white text-3xl font-extrabold transition hover:scale-110 ${now ? "pulse-ring" : ""}`}
                 style={st || now ? { background: `linear-gradient(160deg, ${s.from}, ${s.to})`, color: "#fff", boxShadow: now ? undefined : `0 6px 0 ${s.edge}` } : { background: "#eceaf6", color: "#8a88ab", boxShadow: "0 6px 0 #c9c5de" }}>{i + 1}</span>

@@ -1,5 +1,6 @@
 import { getMe } from "@/lib/supabase/server";
 import { bestScores, LESSONS, starsFor } from "@/lib/curriculum";
+import HomeButton from "@/components/HomeButton";
 import Land from "@/components/Land";
 
 export default async function LandPage() {
@@ -9,7 +10,7 @@ export default async function LandPage() {
   const stars = LESSONS.reduce((s, l) => s + starsFor(best.get(l.id)), 0);
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <h1 className="text-2xl font-extrabold sm:text-3xl">Миний нутаг</h1>
+      <div className="flex items-center gap-4"><HomeButton /><h1 className="text-2xl font-extrabold sm:text-3xl">Миний нутаг</h1></div>
       <Land childId={profile!.id} stars={stars} />
     </div>
   );

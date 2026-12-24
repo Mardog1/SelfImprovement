@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { deviceTrusted } from "@/lib/family";
 import { getMe } from "@/lib/supabase/server";
 import Mascot from "@/components/Mascot";
 import { Pic } from "@/components/Rich";
@@ -7,6 +8,8 @@ import Scene from "@/components/Scene";
 
 export default async function Home() {
   const { profile } = await getMe();
+  // Where children already play, open their pictures at once.
+  if (!profile && (await deviceTrusted())) redirect("/kid-login");
   if (profile) redirect(profile.role === "child" ? "/kid" : profile.role === "admin" ? "/admin" : "/parent");
 
   return (

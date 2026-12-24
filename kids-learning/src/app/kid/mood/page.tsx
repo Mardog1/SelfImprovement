@@ -5,6 +5,7 @@ import { MOOD_ITEMS, PRACTICE, type MoodAnswer, type MoodAnswers } from "@/lib/m
 import { shuffle } from "@/lib/games";
 import { sfx } from "@/lib/sfx";
 import { speak, stopSpeaking, useVoice } from "@/lib/speech";
+import HomeButton from "@/components/HomeButton";
 import Mascot from "@/components/Mascot";
 import { Pic } from "@/components/Rich";
 import { saveMood } from "../../actions";
@@ -26,12 +27,12 @@ export default function MoodGame() {
       setRun([{ item: PRACTICE, goodLeft: true }, ...MOOD_ITEMS.map((item, k) => ({ item, goodLeft: sides[k] }))]);
     };
     return (
-      <div className="card pop mx-auto max-w-xl space-y-6 text-center">
+      <div className="mx-auto max-w-xl space-y-4"><HomeButton /><div className="card pop space-y-6 text-center">
         <div className="flex items-end justify-center"><Pic e="🐰" size={96} className="bob" /><Mascot mood="happy" size={130} /><Pic e="🐼" size={96} className="bob" /></div>
         <h1 className="text-2xl font-extrabold sm:text-3xl">Хэн над шиг вэ?</h1>
         <p className="text-xl font-bold text-soft">Хоёр найзыг сонсоод, өөртэйгөө адилыг нь сонго. Буруу хариулт байхгүй!</p>
         <button className="btn btn-grass px-14 py-5 text-3xl" onClick={start}>Эхэлье!</button>
-      </div>
+      </div></div>
     );
   }
   if (i >= run.length) {
@@ -40,14 +41,14 @@ export default function MoodGame() {
         <Mascot mood="happy" size={150} className="mx-auto" />
         <h1 className="text-3xl font-extrabold">Баярлалаа!</h1>
         <p className="text-xl font-bold text-soft">Гунигтай үедээ аав ээждээ хэлээрэй. Тэд чамд туслана.</p>
-        <Link href="/kid" className="btn btn-sun text-2xl">Буцах</Link>
+        <Link href="/kid" className="btn btn-sun text-2xl"><Pic e="🏠" size={36} /> Нүүр</Link>
       </div>
     );
   }
   const { item, goodLeft } = run[i];
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex justify-center gap-1.5">{MOOD_ITEMS.map((m, k) => <span key={m.id} className={`h-3.5 flex-1 rounded-full ${k < i - 1 ? "bg-berry" : "bg-white"}`} />)}</div>
+      <div className="flex items-center justify-center gap-1.5"><HomeButton className="mr-2" />{MOOD_ITEMS.map((m, k) => <span key={m.id} className={`h-3.5 flex-1 rounded-full ${k < i - 1 ? "bg-berry" : "bg-white"}`} />)}</div>
       <Item key={item.id} item={item} goodLeft={goodLeft} practice={i === 0} onAnswer={(a) => {
         const next = i === 0 ? answers : { ...answers, [item.id]: a };
         setAnswers(next);
