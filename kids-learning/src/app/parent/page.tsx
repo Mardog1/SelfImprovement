@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getMe, type Profile } from "@/lib/supabase/server";
 import { familyCode } from "@/lib/family";
 import AddChild from "@/components/AddChild";
+import { DeleteAccount } from "@/components/DeleteCard";
 import DeviceCard from "@/components/DeviceCard";
 import InviteCard from "@/components/InviteCard";
 import { Pic } from "@/components/Rich";
@@ -10,6 +11,7 @@ import VoiceCheck from "@/components/VoiceCheck";
 export default async function ParentHome() {
   const { supabase, profile } = await getMe();
   const { data: kids } = await supabase.from("profiles").select("*").eq("family_id", profile!.family_id).eq("role", "child").order("created_at").returns<Profile[]>();
+  const { count: parents } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("family_id", profile!.family_id).neq("role", "child");
   const ids = (kids ?? []).map((k) => k.id);
   const { data: results } = ids.length
     ? await supabase.from("game_results").select("child_id, score, total, created_at").in("child_id", ids)
@@ -41,6 +43,8 @@ export default async function ParentHome() {
       <InviteCard code={await familyCode(profile!.family_id)} />
       <DeviceCard />
       <VoiceCheck />
+      {profile!.role === "parent" && <DeleteAccount lastParent={parents === 1} />}
+      <p className="text-center"><Link href="/privacy" className="font-bold text-sky-700">Сайт юу хадгалдаг вэ?</Link></p>
     </div>
   );
 }
