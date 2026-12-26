@@ -11,8 +11,8 @@ revoke all on public.families from anon, authenticated;
 grant select, insert, update, delete on public.families to service_role;
 
 alter table public.profiles add column family_id uuid references public.families (id);
--- What costs the owner money or is private to the owner's family (the owner's voice, AI, the mood check)
--- is only for trusted profiles. Signed-in users may update display_name, avatar and grade alone.
+-- What costs the owner money or is private to the owner's family (AI, paid speech, the mood check) is
+-- only for trusted profiles. Signed-in users may update display_name, avatar and grade alone.
 alter table public.profiles add column trusted boolean not null default false;
 
 -- Everyone registered so far came in with the owner's code. Each parent keeps exactly the children they had.

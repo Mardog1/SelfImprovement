@@ -1,12 +1,9 @@
-import { getMe } from "@/lib/supabase/server";
 import { bucket, CLIP, fromOwner, storedClips, VERSION, type Pack } from "@/lib/voice-store";
 
-/** For the owner's family only. Which voice version is in use and what it can say. */
+/** For everyone, guests too: many children who play here cannot read well yet. Which voice version is in use and what it can say. */
 export async function GET() {
-  const { profile } = await getMe();
-  if (!profile?.trusted) return new Response(null, { status: 401 });
   const { data } = await bucket().download("current.json");
-  return new Response(data ? await data.text() : "null", { headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store" } });
+  return new Response(data ? await data.text() : "null", { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=0, s-maxage=60" } });
 }
 
 /** Puts an uploaded version into use (or an older one back). Owner's PC only: scripts/voice/upload.mjs. */
