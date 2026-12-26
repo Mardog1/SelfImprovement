@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { ChoiceQ, MatchQ, MemoryQ, OrderQ, PairsQ } from "@/lib/games";
 import { shuffle } from "@/lib/games";
 import { sfx } from "@/lib/sfx";
-import Rich, { isOnePic, Pic } from "@/components/Rich";
-import { splitLabel, Tile, type PlayProps } from "./shared";
+import Rich, { isOnePic, isShape, Pic } from "@/components/Rich";
+import { cardParts, splitLabel, Tile, type PlayProps } from "./shared";
 
 function Visual({ children }: { children: string }) {
   const count = [...new Intl.Segmenter("mn", { granularity: "grapheme" }).segment(children)].length;
@@ -35,17 +35,30 @@ export function Options({ options, answer, skin, onRight, onWrong, locked }: { o
     );
   }
   const long = options.some((o) => o.length > 16);
-  const pics = options.every(isOnePic);
+  // Every card of a question looks the same: the picture on top, all in one size, the word below.
+  const cards = options.map((o) => (isOnePic(o) ? { parts: [[o, ""]] as [string, string][], join: "" } : cardParts(o)));
+  const pics = cards.flatMap((c) => c.parts.map(([pic]) => pic));
+  const shapes = pics.some(isShape), size = long ? 48 : cards.some((c) => c.parts.length > 1) ? 60 : 72;
+  // Three picture cards stand side by side on a phone too, when their words are short enough for it.
+  const three = !long && options.length === 3;
+  const tight = three && pics.every(Boolean) && pics.length === 3 && options.every((o) => o.split(" ").every((w) => w.length <= 9));
   return (
-    <div className={`grid gap-4 ${pics && options.length === 3 ? "grid-cols-3" : long ? "grid-cols-1 sm:grid-cols-2" : options.length === 3 ? "grid-cols-1 min-[420px]:grid-cols-3" : "grid-cols-2"}`}>
+    <div className={`grid ${tight ? "grid-cols-3 gap-2 min-[600px]:gap-4" : `gap-4 ${long ? "grid-cols-1 sm:grid-cols-2" : three ? "grid-cols-1 min-[600px]:grid-cols-3" : "grid-cols-2"}`}`}>
       {options.map((o, i) => {
-        const [pic, word] = isOnePic(o) ? [o, ""] : splitLabel(o);
+        const { parts, join } = cards[i];
         const state = won && i === answer ? "ok" : out.includes(i) ? "no" : "";
         return (
           <button key={i} disabled={locked || out.includes(i)} onClick={() => { sfx.tap(); choose(i); }}
-            className={`tile ${state && `tile-${state}`} min-h-24 flex-col px-3 py-4 ${long ? "text-lg" : "text-2xl"}`}>
-            {pic && <Pic e={pic} size={long ? 44 : 72} />}
-            {word && <span className="leading-tight"><Rich>{word}</Rich></span>}
+            className={`tile ${state && `tile-${state}`} min-h-24 py-4 ${pics.some(Boolean) ? "!items-start" : ""} ${tight ? "px-0.5 text-[15px] min-[600px]:px-3 min-[600px]:text-2xl" : long ? "px-3 text-lg" : "px-3 text-2xl"}`}>
+            {parts.map(([pic, word], k) => (
+              <Fragment key={k}>
+                {k > 0 && <span style={{ lineHeight: `${size}px` }}>{join}</span>}
+                <span className="flex min-w-0 flex-col items-center gap-2 text-center leading-tight">
+                  {pic && <Pic e={pic} size={size} flat={shapes} />}
+                  {word && <span><Rich>{word}</Rich></span>}
+                </span>
+              </Fragment>
+            ))}
           </button>
         );
       })}
@@ -178,7 +191,7 @@ export function Pairs({ q, done, locked }: PlayProps<PairsQ>) {
     } else setTimeout(() => setOpen([]), 1300);
   };
   return (
-    <div className="grid grid-cols-4 gap-3">
+    <div className="grid grid-cols-4 gap-2 sm:gap-3">
       {cards.map((c, i) => {
         const up = open.includes(i) || found.includes(c.p);
         const pic = /^\p{Extended_Pictographic}/u.test(c.t);
@@ -186,8 +199,8 @@ export function Pairs({ q, done, locked }: PlayProps<PairsQ>) {
           <button key={i} onClick={() => flip(i)} aria-label={up ? c.t : "Хаалттай хөзөр"} className="flip aspect-[4/5] w-full">
             <div className="relative h-full w-full" style={{ transform: up ? "rotateY(180deg)" : "none" }}>
               <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-gradient-to-br from-[#8f73ff] to-[#6440ec] shadow-[0_5px_0_#4d2fc4]"><span className="h-1/2 w-1/2 rotate-45 rounded-xl border-4 border-white/35" /></span>
-              <span className={`absolute inset-0 flex items-center justify-center rounded-2xl border-[3px] bg-white font-black ${found.includes(c.p) ? "border-grass" : "border-line"} ${c.t.length > 6 ? "text-sm sm:text-lg" : "text-lg sm:text-2xl"}`} style={{ transform: "rotateY(180deg)" }}>
-                {pic ? <Pic e={c.t} size="62%" /> : c.t}
+              <span className={`absolute inset-0 flex items-center justify-center rounded-2xl border-[3px] bg-white font-black ${found.includes(c.p) ? "border-grass" : "border-line"} ${c.t.length > 8 ? "text-[11px] sm:text-lg" : c.t.length > 6 ? "text-[13px] sm:text-lg" : "text-lg sm:text-2xl"}`} style={{ transform: "rotateY(180deg)" }}>
+                {pic ? <Pic e={c.t} size="62%" flat={q.pairs.some((p) => isShape(p[0]))} /> : c.t}
               </span>
             </div>
           </button>
