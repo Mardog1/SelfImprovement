@@ -17,7 +17,8 @@ export default async function Home() {
       <Scene />
       <div className="flex items-end"><Pic e="📖" size={84} className="bob mb-8" /><Mascot mood="happy" size={190} /><Pic e="🚀" size={84} className="bob mb-16" /></div>
       <h1 className="text-4xl font-extrabold text-white [text-shadow:0_4px_0_#2b6fc0] sm:text-6xl">Тоглоод сурцгаая!</h1>
-      <Link href="/kid-login" className="btn btn-sun px-16 py-6 text-3xl">Тоглох</Link>
+      {/* Families who already play here are sent on above, so this button is for guests: no account needed. */}
+      <Link href="/try" className="btn btn-sun px-16 py-6 text-3xl">Тоглох</Link>
       <Link href="/login" className="rounded-full bg-white/90 px-6 py-3 font-extrabold text-ink shadow">Аав, ээжид</Link>
     </main>
   );

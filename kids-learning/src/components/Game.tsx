@@ -6,6 +6,8 @@ import confetti from "canvas-confetti";
 import { isScored, type Question } from "@/lib/games";
 import { lessonById, lessonsFor, makeQuiz, SUBJECTS, type SubjectId } from "@/lib/curriculum";
 import { saveResult } from "@/app/actions";
+import { saveGuestResult } from "@/lib/guest";
+import { useKidBase } from "@/lib/kid-base";
 import { sfx } from "@/lib/sfx";
 import { CHEERS, RESULTS, RETRY } from "@/lib/cheers";
 import { kidVoice, preload, speak, stopSpeaking, useAutoRead, useCanSpeak, useOwnVoice } from "@/lib/speech";
@@ -42,7 +44,8 @@ export default function Game(props: Props) {
 
   const subject = props.mode === "lesson" ? lesson?.subject ?? "mat" : props.subject;
   const grade = props.mode === "lesson" ? lesson?.grade ?? 1 : props.grade;
-  const back = `/kid/${subject}`;
+  const base = useKidBase();
+  const back = `${base}/${subject}`;
   const title = lesson ? lesson.title : `${SUBJECTS[subject].name}: сорил`;
   const intro = lesson ? lesson.intro : "Сурсан бүхнээ шалгацгаая!";
 
@@ -86,7 +89,7 @@ export default function Game(props: Props) {
     // The next lesson on the road, one tap away; after the last one comes the quiz.
     const road = lesson ? lessonsFor(grade, subject) : [];
     const after = road[road.findIndex((l) => l.id === lesson?.id) + 1];
-    const onward = !lesson ? back : after ? `/kid/lesson/${after.id}` : `/kid/quiz/${subject}`;
+    const onward = !lesson ? back : after ? `${base}/lesson/${after.id}` : `${base}/quiz/${subject}`;
     return <Result score={score} total={total} back={back} onward={onward} again={start} />;
   }
 
@@ -97,11 +100,14 @@ export default function Game(props: Props) {
     setScore(newScore);
     setMistakes(newMistakes);
     if (i === questions.length - 1) {
-      void saveResult({
+      const result = {
         lessonId: props.mode === "lesson" ? props.lessonId : `${grade}-${subject}-quiz`,
         subject, grade, kind: props.mode, score: questions.some(isScored) ? newScore : 1, total,
         durationSec: Math.round((Date.now() - startedAt.current) / 1000), mistakes: newMistakes,
-      });
+      };
+      // A guest has no account: the stars stay on this device and nothing is sent.
+      if (base === "/try") saveGuestResult(result.lessonId, result.score / result.total);
+      else void saveResult(result);
       if (!questions.some(isScored)) setScore(1);
     }
     setI(i + 1);
