@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const region = process.env.AZURE_SPEECH_REGION;
   const ready = Boolean(key && region && /^[a-z0-9]+$/.test(region));
   const url = new URL(req.url);
-  if (url.searchParams.has("check")) return Response.json({ ok: ready });
+  if (url.searchParams.has("check")) return Response.json({ ok: ready && Boolean((await getMe()).profile) }); // guests get no paid speech
   if (!ready) return new Response(null, { status: 503 });
 
   const { profile } = await getMe();

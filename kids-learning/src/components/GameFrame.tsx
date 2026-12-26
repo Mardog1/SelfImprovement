@@ -2,12 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { useKidBase } from "@/lib/kid-base";
 import { kidVoice, useOwnVoice } from "@/lib/speech";
 import KidLoading from "./KidLoading";
 
 /** Runs a game page full screen. Its "back to the site" button sends "kid-home". */
 export default function GameFrame({ src, title }: { src: string; title: string }) {
   const router = useRouter();
+  const base = useKidBase();
   const frame = useRef<HTMLIFrameElement>(null);
   const [leaving, leave] = useTransition();
   const [ready, setReady] = useState(false);
@@ -30,11 +32,11 @@ export default function GameFrame({ src, title }: { src: string; title: string }
   }, []);
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin === location.origin && e.source === frame.current?.contentWindow && e.data === "kid-home") leave(() => router.push("/kid"));
+      if (e.origin === location.origin && e.source === frame.current?.contentWindow && e.data === "kid-home") leave(() => router.push(base));
     };
     addEventListener("message", onMessage);
     return () => removeEventListener("message", onMessage);
-  }, [router]);
+  }, [router, base]);
   return (
     <>
       <iframe ref={frame} src={src} title={title} allow="autoplay" onLoad={() => frame.current?.contentWindow?.focus()} className="fixed inset-0 z-50 h-full w-full border-0 bg-white" />
