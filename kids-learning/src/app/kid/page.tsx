@@ -31,7 +31,7 @@ export default async function KidHome() {
         </div>
       </header>
 
-      <HomeSections base="/kid" grade={grade} best={best} player={me.id} mood />
+      <HomeSections base="/kid" grade={grade} best={best} player={me.id} mood={me.trusted} />
     </div>
   );
 }

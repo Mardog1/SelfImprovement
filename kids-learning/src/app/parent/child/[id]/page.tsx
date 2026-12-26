@@ -62,21 +62,23 @@ export default async function ChildPage({ params }: PageProps<"/parent/child/[id
         {weak.length > 0 && <p className="rounded-xl bg-amber-50 p-3">Давтах хэрэгтэй: {weak.join(", ")}</p>}
       </section>
 
-      <MoodReport checks={moods ?? []} />
+      {child.trusted && <MoodReport checks={moods ?? []} />}
 
-      <section className="card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-extrabold">AI зөвлөмж</h2>
-          <SuggestButton childId={id} />
-        </div>
-        {!suggestions?.length && <p className="text-slate-500">Хүүхдийн тоглосон дүн, сэтгэл санааны асуулгад тулгуурлан AI танд гэртээ хийх зөвлөмж гаргана. Хүүхдийн нэр AI руу илгээгдэхгүй.</p>}
-        {suggestions?.map((s) => (
-          <div key={s.id} className="rounded-2xl bg-violet-50 p-4">
-            <p className="mb-2 text-sm text-slate-500">{new Date(s.created_at).toLocaleString("mn-MN")}</p>
-            <Markdown text={s.content} />
+      {child.trusted && (
+        <section className="card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold">AI зөвлөмж</h2>
+            <SuggestButton childId={id} />
           </div>
-        ))}
-      </section>
+          {!suggestions?.length && <p className="text-slate-500">Хүүхдийн тоглосон дүн, сэтгэл санааны асуулгад тулгуурлан AI танд гэртээ хийх зөвлөмж гаргана. Хүүхдийн нэр AI руу илгээгдэхгүй.</p>}
+          {suggestions?.map((s) => (
+            <div key={s.id} className="rounded-2xl bg-violet-50 p-4">
+              <p className="mb-2 text-sm text-slate-500">{new Date(s.created_at).toLocaleString("mn-MN")}</p>
+              <Markdown text={s.content} />
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="card">
         <h2 className="mb-3 text-xl font-extrabold">Сүүлийн тоглоомууд</h2>

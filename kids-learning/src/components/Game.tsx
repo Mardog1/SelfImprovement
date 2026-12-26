@@ -11,13 +11,15 @@ import { useKidBase } from "@/lib/kid-base";
 import { sfx } from "@/lib/sfx";
 import { CHEERS, RESULTS, RETRY } from "@/lib/cheers";
 import { kidVoice, preload, speak, stopSpeaking, useAutoRead, useCanSpeak, useOwnVoice } from "@/lib/speech";
+import { keepUnfinished, useUnfinished } from "@/lib/unfinished";
 import LinkBusy from "./LinkBusy";
 import Mascot, { type Mood } from "./Mascot";
 import Rich, { Pic } from "./Rich";
 import { Choice, Match, Memory, Order, Pairs } from "./game/quiz";
 import { Clock, Echo, Feed, Jump, Mix, Move, Pay, Sort, Spell, Trace } from "./game/hands";
 
-type Props = { mode: "lesson"; lessonId: string } | { mode: "quiz"; grade: 1 | 2; subject: SubjectId };
+/** `player` keeps a half-done lesson apart for each child on a shared device. */
+type Props = { player: string } & ({ mode: "lesson"; lessonId: string } | { mode: "quiz"; grade: 1 | 2; subject: SubjectId });
 
 function Speaker({ text, big = false }: { text: string; big?: boolean }) {
   if (!useCanSpeak(text)) return null;
@@ -46,6 +48,8 @@ export default function Game(props: Props) {
   const grade = props.mode === "lesson" ? lesson?.grade ?? 1 : props.grade;
   const base = useKidBase();
   const back = `${base}/${subject}`;
+  const id = props.mode === "lesson" ? props.lessonId : `${grade}-${subject}-quiz`;
+  const left = useUnfinished(props.player, id);
   const title = lesson ? lesson.title : `${SUBJECTS[subject].name}: сорил`;
   const intro = lesson ? lesson.intro : "Сурсан бүхнээ шалгацгаая!";
 
@@ -58,14 +62,17 @@ export default function Game(props: Props) {
     return () => stopSpeaking();
   }, [waiting, auto, own, explain]);
 
+  const play = (qs: Question[], from?: { i: number; score: number; mistakes: string[]; sec: number }) => {
+    sfx.star(0);
+    preload([...qs.slice(from?.i).map((q) => q.prompt), ...CHEERS, ...RETRY, ...RESULTS]);
+    setQuestions(qs);
+    setI(from?.i ?? 0); setScore(from?.score ?? 0); setMistakes(from?.mistakes ?? []); setRound((r) => r + 1);
+    startedAt.current = Date.now() - (from?.sec ?? 0) * 1000;
+  };
   // Questions are random, so they are built when the child presses Play (in the browser).
   const start = () => {
-    sfx.star(0);
-    const qs = props.mode === "lesson" ? lesson!.make() : makeQuiz(props.grade, props.subject);
-    preload([...qs.map((q) => q.prompt), ...CHEERS, ...RETRY, ...RESULTS]);
-    setQuestions(qs);
-    setI(0); setScore(0); setMistakes([]); setRound((r) => r + 1);
-    startedAt.current = Date.now();
+    keepUnfinished(props.player, id, null);
+    play(props.mode === "lesson" ? lesson!.make() : makeQuiz(props.grade, props.subject));
   };
 
   if (props.mode === "lesson" && !lesson) return <p>Хичээл олдсонгүй.</p>;
@@ -78,7 +85,13 @@ export default function Game(props: Props) {
         <div className="flex items-end justify-center gap-2"><Mascot size={130} /><Pic e={props.mode === "quiz" ? "🏆" : SUBJECTS[subject].icon} size={92} className="bob mb-6" /></div>
         <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{title}</h1>
         <div className="flex items-center justify-center gap-3"><p className="text-xl font-bold text-soft"><Rich>{intro}</Rich></p><Speaker text={explain} /></div>
-        <button className="btn btn-grass px-14 py-5 text-3xl" onClick={start}><Play /> Тоглоё!</button>
+        {left ? (
+          <>
+            <div className="mx-auto h-6 max-w-sm overflow-hidden rounded-full bg-[#eceaf6] p-1"><div className="h-full rounded-full bg-gradient-to-r from-[#ffd257] to-[#ffae1a]" style={{ width: `${(left.i / left.questions.length) * 100}%` }} /></div>
+            <button className="btn btn-grass w-full py-5 text-2xl sm:text-3xl" onClick={() => play(left.questions, left)}><Play /> Үргэлжлүүлье!</button>
+            <button className="btn btn-sun text-xl" onClick={start}><Pic e="🔁" size={32} /> Эхнээс нь</button>
+          </>
+        ) : <button className="btn btn-grass px-14 py-5 text-3xl" onClick={start}><Play /> Тоглоё!</button>}
       </div>
       </div>
     );
@@ -99,11 +112,13 @@ export default function Game(props: Props) {
     const newMistakes = firstTry ? mistakes : [...mistakes, q.prompt];
     setScore(newScore);
     setMistakes(newMistakes);
+    const sec = Math.round((Date.now() - startedAt.current) / 1000);
+    keepUnfinished(props.player, id, i < questions.length - 1 ? { questions, i: i + 1, score: newScore, mistakes: newMistakes, sec } : null);
     if (i === questions.length - 1) {
       const result = {
-        lessonId: props.mode === "lesson" ? props.lessonId : `${grade}-${subject}-quiz`,
+        lessonId: id,
         subject, grade, kind: props.mode, score: questions.some(isScored) ? newScore : 1, total,
-        durationSec: Math.round((Date.now() - startedAt.current) / 1000), mistakes: newMistakes,
+        durationSec: sec, mistakes: newMistakes,
       };
       // A guest has no account: the stars stay on this device and nothing is sent.
       if (base === "/try") saveGuestResult(result.lessonId, result.score / result.total);

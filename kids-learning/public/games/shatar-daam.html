@@ -175,8 +175,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ---------- save: one per child on this device ---------- */
 const KID=(new URLSearchParams(location.search).get('p')||'').replace(/[^\w-]/g,''),KEY='shatar-daam'+(KID?'-'+KID:'');
-const save={stars:{},open:{},cups:{},day:{},coach:true,pawns:true,mute:false};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object'){save.mute=!!s.mute;save.pawns=s.pawns!==false;save.coach=s.coach!==false;for(const k of ['stars','open','cups','day'])Object.assign(save[k],s[k])}}catch{}
+const save={stars:{},open:{},cups:{},day:{},left:{},coach:true,pawns:true,mute:false};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object'){save.mute=!!s.mute;save.pawns=s.pawns!==false;save.coach=s.coach!==false;for(const k of ['stars','open','cups','day','left'])Object.assign(save[k],s[k])}}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}};
 const starsOf=g=>(save.stars[g]||[]).reduce((a,b)=>a+(b||0),0);
 
@@ -836,15 +836,28 @@ function danger(p){
   if(Chess.check(Chess.play(q,a),-1))continue;const w=v-(Chess.hits(Chess.play(q,a).b,to(a),1)?own:0);if(w>top){top=w;best=a}}
  return best;
 }
-function match(v,foe){
+// A game left halfway is kept as its list of positions, one for each opponent.
+const leftOf=(v,foe)=>{const l=save.left[v+foe];return Array.isArray(l)&&l.length>2&&l.every(p=>Array.isArray(p?.b)&&p.b.length===64)?l:null};
+const drop=()=>{if(S.match&&save.left[S.v+S.foe]){delete save.left[S.v+S.foe];keep()}};
+function ask(v,foe){ // go on, or a new game?
+ $('.over')?.remove();const t='Үлдсэн тоглолтоо үргэлжлүүлэх үү?',o=document.createElement('div');o.className='over';
+ o.innerHTML=`<div class="end game pop" role="dialog" aria-label="${t}"><div class="pair">${cub('happy')}${foe?img(FOES[foe].e):piece(-1,v==='d'?'d':'c')}</div><h2>${t}</h2><div class="go"><button class="rnd" data-a="fresh" data-g="${v}" data-l="${foe}" aria-label="Шинээр эхлэх">${I.again}</button><button class="main" data-a="resume" data-g="${v}" data-l="${foe}" aria-label="Үргэлжлүүлэх">${I.next}</button></div></div>`;
+ document.body.append(o);if(!save.mute&&autoRead())say(t);
+}
+function match(v,foe,left){
  S={g:v==='p'?'c':v,v,foe,match:true};const me=enter('play');
  app.innerHTML=`<div class="bar">${btn('map','back','Буцах')}<h1></h1>${foe?coachBtn():''}${btn('undo','undo','Нүүдэл буцаах')}${btn('hint','bulb','Тусламж')}${muteBtn()}</div><div class="ask"><i class="who"></i><span aria-live="polite"></span></div><div id="stage">${boardHtml()}<div class="under"></div></div>`;
- listen();const G=G_[S.g];begin(G.read(v==='p'?Chess.pawns.start:G.start),foe,S.g,v);
+ listen();const G=G_[S.g];begin(left?left.at(-1):G.read(v==='p'?Chess.pawns.start:G.start),foe,S.g,v,left);
 }
-function begin(p,foe,k,v){V={k,v,foe,pre:[],hist:[],seen:{},p,b:[...p.b],done:moved};S.foe=foe;S.v=v;turn()}
+function begin(p,foe,k,v,left=[p]){
+ V={k,v,foe,pre:[],hist:[],seen:{},p,b:[...p.b],done:moved};S.foe=foe;S.v=v;
+ left.slice(1).forEach((q,i)=>{V.hist.push({p:left[i],seen:{...V.seen}});V.seen[keyOf(q)]=(V.seen[keyOf(q)]||0)+1});
+ turn();
+}
 const other=()=>V.foe&&V.p.t<0;
 function turn(){
  const G=G_[V.k],p=V.p;V.turn=p.t;V.list=other()?[]:G.moves(p);V.busy=!!other();V.sel=null;V.pre=[];V.b=[...p.b];calm();draw();
+ if(S.match){save.left[S.v+S.foe]=[...V.hist.map(h=>h.p),p];keep()}
  const c=G.check(p);if(c)flash(p.b.indexOf(6*p.t),'fire',0);
  if(S.match)tell((c?'Шаг! ':'')+(V.foe?(other()?'Би бодож байна.':'Чиний ээлж.'):p.t>0?'Цагааны ээлж.':'Харын ээлж.'),foeFace());
  noArrow();
@@ -881,7 +894,7 @@ function stopped(stay){ // the child's answer to the coach's warning
 }
 async function commit(m,p,n){
  const me=run;V.hist.push({p,seen:{...V.seen}});V.p=n;V.seen[keyOf(n)]=(V.seen[keyOf(n)]||0)+1;
- const r=result();if(r){V.busy=true;if(V.k==='c'&&G_.c.check(n))flash(n.b.indexOf(6*n.t),'fire',0);await wait(1100);if(me===run)over(r);return}
+ const r=result();if(r){V.busy=true;drop();if(V.k==='c'&&G_.c.check(n))flash(n.b.indexOf(6*n.t),'fire',0);await wait(1100);if(me===run)over(r);return}
  V.last=[m.f,to(m)];turn();
 }
 async function reply(){
@@ -927,7 +940,8 @@ document.addEventListener('click',e=>{
  else if(a==='again')S.match?match(S.v,S.foe):S.daily?daily(S.g):play(S.g,S.L);
  else if(a==='daily')daily(b.dataset.g);else if(a==='next')!S.daily&&S.L<LESSONS_[S.g].length?play(S.g,S.L+1):map(S.g);
  else if(a==='kind'){save.pawns=b.dataset.v==='p';keep();map('c')}
- else if(a==='foe')match(b.dataset.g,+b.dataset.l);
+ else if(a==='foe'){const l=leftOf(b.dataset.g,+b.dataset.l);l?ask(b.dataset.g,+b.dataset.l):match(b.dataset.g,+b.dataset.l)}
+ else if(a==='resume')match(b.dataset.g,+b.dataset.l,leftOf(b.dataset.g,+b.dataset.l));else if(a==='fresh')match(b.dataset.g,+b.dataset.l);
 });
 document.addEventListener('contextmenu',e=>e.preventDefault());
 home();

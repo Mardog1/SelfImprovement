@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { signIn } from "@/app/actions";
+import PasswordInput from "./PasswordInput";
 
 export default function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(signIn, null);
@@ -13,7 +14,7 @@ export default function LoginForm({ next }: { next?: string }) {
         <h1 className="text-2xl font-extrabold">Эцэг эхийн нэвтрэх</h1>
         {next && <input type="hidden" name="next" value={next} />}
         <input className="input" name="email" type="email" placeholder="Имэйл" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className="input" name="password" type="password" placeholder="Нууц үг" required />
+        <PasswordInput placeholder="Нууц үг" />
         {state?.error && <p className="text-rose-600">{state.error}</p>}
         <button className="btn w-full" disabled={pending}>Нэвтрэх</button>
         <p className="text-center text-sm">Бүртгэлгүй юу? <Link className="font-bold text-sky-600" href="/signup">Бүртгүүлэх</Link></p>
