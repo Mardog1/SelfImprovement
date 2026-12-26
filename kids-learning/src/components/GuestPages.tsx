@@ -18,7 +18,7 @@ export function GuestRoad({ id }: { id: SubjectId }) {
 export function GuestQuiz({ id }: { id: SubjectId }) {
   const guest = useGuest();
   if (!guest) return null;
-  return guest.grade ? <Game mode="quiz" grade={guest.grade} subject={id} /> : <GuestGrade />;
+  return guest.grade ? <Game player="guest" mode="quiz" grade={guest.grade} subject={id} /> : <GuestGrade />;
 }
 
 export function GuestLand() {
