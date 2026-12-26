@@ -5,6 +5,7 @@ import { aiReady } from "@/lib/ai";
 import { lessonById, SUBJECTS } from "@/lib/curriculum";
 import { cleanAnswers, summarize } from "@/lib/mood";
 import { analyzeMood } from "@/lib/mood-analysis";
+import { maySignIn, maySignUp, signedIn } from "@/lib/brake";
 import { deviceKidEmail, familyByCode, familyCodeOk, forgetDevice, newCode, newFamily, trustDevice } from "@/lib/family";
 import { createHmac, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
@@ -16,6 +17,7 @@ import { createClient, createServiceClient, getMe } from "@/lib/supabase/server"
 const OPEN_PER_HOUR = 40;
 const MOST_CHILDREN = 8;
 
+const TOO_MANY = "Хэт олон удаа оролдлоо. Хагас цагийн дараа дахин оролдоно уу.";
 const NOT_READY = "Сайтын тохиргоо дутуу байна.";
 
 /** Only paths inside this site may be opened after sign-in. */
@@ -25,12 +27,12 @@ const homeFor = (role: string | undefined) => (role === "admin" ? "/admin" : rol
 
 export async function signIn(_: unknown, form: FormData) {
   if (!supabaseReady()) return { error: NOT_READY };
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (!(await maySignIn(email))) return { error: TOO_MANY };
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: String(form.get("email")),
-    password: String(form.get("password")),
-  });
-  if (error) return { error: "Имэйл эсвэл нууц үг буруу байна." };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: String(form.get("password") ?? "") });
+  if (error) return { error: error.status === 429 ? TOO_MANY : "Имэйл эсвэл нууц үг буруу байна." };
+  await signedIn(email);
   const { data: p } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
   if (!p) {
     // An account this site did not make.
@@ -49,6 +51,7 @@ export async function signUp(_: unknown, form: FormData) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.endsWith("@kids.local")) return { error: "Имэйл хаягаа шалгана уу." };
   if (password.length < 8) return { error: "Нууц үг 8-аас дээш тэмдэгттэй байх ёстой." };
   if (password !== String(form.get("password2") ?? "")) return { error: "Хоёр нууц үг таарахгүй байна. Дахин бичнэ үү." };
+  if (!(await maySignUp())) return { error: "Хэт олон удаа оролдлоо. Нэг цагийн дараа дахин оролдоно уу." };
 
   // Accounts are made here, on the server, so public sign-up stays switched off in Supabase.
   const admin = createServiceClient();
@@ -215,6 +218,14 @@ export async function createChild(_: unknown, form: FormData): Promise<{ ok?: st
   return { childId: data.user.id, ok: `${name} нэмэгдлээ! «Тоглох» дээр дараад нэрээ сонгоод орно.` };
 }
 
+/** Which subject and grade a lesson or quiz id really belongs to; null for an id the site does not have. */
+function lessonAt(id: string) {
+  const lesson = lessonById(id);
+  if (lesson) return { subject: lesson.subject as string, grade: lesson.grade as number, kind: "lesson" };
+  const quiz = /^([12])-(\w+)-quiz$/.exec(id);
+  return quiz && Object.hasOwn(SUBJECTS, quiz[2]) ? { subject: quiz[2], grade: Number(quiz[1]), kind: "quiz" } : null;
+}
+
 /** Best scores a child earned as a guest on this device, checked against the real lessons. */
 function guestResults(raw: unknown, childId: string) {
   let best: unknown;
@@ -222,10 +233,9 @@ function guestResults(raw: unknown, childId: string) {
   if (!best || typeof best !== "object") return [];
   return Object.entries(best).flatMap(([id, ratio]) => {
     if (typeof ratio !== "number" || !(ratio >= 0 && ratio <= 1)) return [];
-    const quiz = /^([12])-(\w+)-quiz$/.exec(id);
-    const at = lessonById(id) ?? (quiz && Object.hasOwn(SUBJECTS, quiz[2]) ? { subject: quiz[2], grade: Number(quiz[1]) } : null);
+    const at = lessonAt(id);
     if (!at) return [];
-    return [{ child_id: childId, lesson_id: id, subject: at.subject, grade: at.grade, kind: quiz ? "quiz" : "lesson", score: Math.round(ratio * 100), total: 100 }];
+    return [{ child_id: childId, lesson_id: id, ...at, score: Math.round(ratio * 100), total: 100 }];
   });
 }
 
@@ -235,10 +245,15 @@ export async function saveResult(r: {
 }) {
   const { supabase, user } = await getMe();
   if (!user) return;
-  await supabase.from("game_results").insert({
-    child_id: user.id, lesson_id: r.lessonId, subject: r.subject, grade: r.grade, kind: r.kind,
-    score: r.score, total: r.total, duration_sec: r.durationSec, mistakes: r.mistakes.slice(0, 20),
+  // Anyone signed in can send anything here, so only sensible values are kept.
+  const at = lessonAt(String(r?.lessonId));
+  if (!at || !Number.isInteger(r.score) || !Number.isInteger(r.total) || r.score < 0 || r.total < 1 || r.total > 1000 || r.score > r.total) return;
+  const mistakes = (Array.isArray(r.mistakes) ? r.mistakes : []).filter((m) => typeof m === "string").slice(0, 20).map((m) => m.slice(0, 300));
+  const { error } = await supabase.from("game_results").insert({
+    child_id: user.id, lesson_id: r.lessonId, ...at, score: r.score, total: r.total,
+    duration_sec: Math.min(86400, Math.max(0, Math.round(Number(r.durationSec)) || 0)), mistakes,
   });
+  if (error) console.error("saveResult:", error.message);
 }
 
 export async function saveMood(raw: unknown) {
