@@ -28,4 +28,8 @@ export const signedIn = async (email: string) => {
   await createServiceClient().from("tries").delete().eq("key", keyOf("in-email", email));
 };
 
+/** Reset emails: few per person, and a cap for the day well under what Gmail lets one account send (500). */
+export const mayEmail = async (email: string) =>
+  (await take(keyOf("mail-address", await address()), 5, 60)) && (await take(keyOf("mail-email", email), 3, 60)) && (await take("mail-day", 200, 1440));
+
 export const maySignUp = async () => take(keyOf("up-address", await address()), 15, 60);
