@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { LESSONS, SUBJECTS, lessonsFor, type SubjectId } from "../../src/lib/curriculum";
 import { CHEERS, RESULTS, RETRY } from "../../src/lib/cheers";
 import { LAND } from "../../src/lib/land";
+import { from, object } from "../../src/lib/numbers";
 import { toSpeech } from "../../src/lib/speech";
 import { clipKey, clipsFor, sentences } from "../../src/lib/voice";
 import { spokenWords } from "./mongolian";
@@ -27,13 +28,14 @@ const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i)
 for (const n of range(0, 100)) {
   add(`${n},`, "асуулт");
   add(`${n}. Ямар тэмдэг тавих вэ?`, "асуулт");
-  add(`${n} нэмэх нь`, "асуулт");
-  add(`${n} хасах нь`, "асуулт");
+  add(`${n} дээр нэмэх нь`, "асуулт");
+  add(`${from(n)},`, "асуулт");
+  add(`${object(n)} хасвал хэд вэ?`, "асуулт");
   add(`${n} хэд вэ?`, "асуулт");
 }
 for (const n of range(0, 20)) {
   add(`${n} дээр хэдийг нэмбэл`, "асуулт");
-  add(`${n} дотроос хэдийг хасвал`, "асуулт");
+  add(`${from(n)} хэдийг хасвал`, "асуулт");
   add(`${n} болох вэ?`, "асуулт");
 }
 for (const n of range(0, 9)) { add(`${n} аравт,`, "асуулт"); add(`${n} нэгж.`, "асуулт"); }
@@ -41,8 +43,8 @@ add("Нуугдсан тоо хэд вэ?");
 add("Ямар тоо вэ?");
 // Small sums sound best in one breath.
 for (const a of range(0, 20)) for (const b of range(0, 20)) {
-  if (a + b <= 20) add(`${a} нэмэх нь ${b} хэд вэ?`);
-  if (a >= b) add(`${a} хасах нь ${b} хэд вэ?`);
+  if (a + b <= 20) add(`${a} дээр нэмэх нь ${b} хэд вэ?`);
+  if (a >= b) add(`${from(a)} ${object(b)} хасвал хэд вэ?`);
 }
 
 // ---- lessons ----

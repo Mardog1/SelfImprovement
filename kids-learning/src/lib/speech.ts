@@ -1,4 +1,5 @@
 "use client";
+import { from, object } from "./numbers";
 import { useSyncExternalStore } from "react";
 import { clipsFor } from "./voice";
 
@@ -88,16 +89,22 @@ export const kidVoice = {
 /** Turns a written question into words that sound right when read aloud. */
 export function toSpeech(text: string) {
   return text
-    .replace(/(\d)\s*−\s*❓\s*=\s*(\d+)/g, "$1 дотроос хэдийг хасвал $2 болох вэ")
+    .replace(/(\d+)\s*−\s*❓\s*=\s*(\d+)/g, (_, a, c) => `${from(+a)} хэдийг хасвал ${c} болох вэ`)
     .replace(/(\d)\s*\+\s*❓\s*=\s*(\d+)/g, "$1 дээр хэдийг нэмбэл $2 болох вэ")
     .replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3▬▭]/gu, " ")
+    .replace(/(\d+) \+ (\d+) − (\d+)(?= = \?)/g, (_, a, b, c) => `${a} дээр ${object(+b)} нэмээд, ${object(+c)} хасвал`)
+    .replace(/(\d+) − (\d+) \+ (\d+)(?= = \?)/g, (_, a, b, c) => `${from(+a)} ${object(+b)} хасаад, ${object(+c)} нэмбэл`)
+    .replace(/(\d+) − (\d+) − (\d+)(?= = \?)/g, (_, a, b, c) => `${from(+a)} ${object(+b)} хасаад, бас ${object(+c)} хасвал`)
+    .replace(/(\d+)\s*−\s*(\d+)(?=\s*=\s*\?)/g, (_, a, b) => `${from(+a)} ${object(+b)} хасвал`)
+    .replace(/(\d+) см \+ (\d+) см(?= = \?)/g, "$1 сантиметр дээр нэмэх нь $2 сантиметр")
+    .replace(/(\d+) см − (\d+) см(?= = \?)/g, "$1 сантиметрээс $2 сантиметрийг хасвал")
     .replace(/=\s*\?/g, " хэд вэ?")
-    .replace(/\+\s*\?/g, "нэмэх нь хэд вэ?")
+    .replace(/\+\s*\?/g, "дээр нэмэх нь хэд вэ?")
     .replace(/⬜/g, ", ")
-    .replace(/(\d)\s*\+\s*(?=[\d?])/g, "$1 нэмэх нь ")
+    .replace(/(\d)\s*\+\s*(?=[\d?])/g, "$1 дээр нэмэх нь ")
     .replace(/(\d)\s*[−-]\s*(?=\d)/g, "$1 хасах нь ")
-    .replace(/(\d)\s*×\s*(?=\d)/g, "$1 үржүүлэх нь ")
-    .replace(/(\d)\s*÷\s*(?=\d)/g, "$1 хуваах нь ")
+    .replace(/(\d+)\s*×\s*(?=\d)/g, (_, a) => `${object(+a)} үржих нь `)
+    .replace(/(\d+)\s*÷\s*(?=\d)/g, (_, a) => `${object(+a)} хуваах нь `)
     .replace(/\s=\s/g, " тэнцүү ")
     .replace(/(\d)\s*₮/g, "$1 төгрөг")
     .replace(/(?<![а-яөү])см(?![а-яөү])/g, " сантиметр")

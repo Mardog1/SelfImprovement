@@ -17,10 +17,25 @@ export function number(n: number, before = false): string {
 
 // Words that count things, so the number in front takes its other form.
 const NOUN = /^\s(?:ширхэг|алим|бөмбөг|шувуу|аяга|цаг|төгрөг|аравт(?!аар)|нэгж|секунд|хөл|тоот)/;
-const ENDED: Record<string, string> = {
-  "5-ын": "тавын", "0-ийг": "тэгийг", "1-ээр": "нэгээр", "2-оор": "хоёроор", "3-аар": "гурваар", "4-өөр": "дөрвөөр", "5-аар": "таваар",
-  "9-ийн": "есийн", "10-ыг": "арвыг", "1-ийг": "нэгийг",
+// The last word of a number with its ending: 42-оос → дөчин хоёроос, 42-ыг → дөчин хоёрыг.
+const FROM: Record<string, string> = {
+  тэг: "тэгээс", нэг: "нэгээс", хоёр: "хоёроос", гурав: "гурваас", дөрөв: "дөрвөөс", тав: "таваас", зургаа: "зургаагаас", долоо: "долоогоос", найм: "наймаас", ес: "есөөс",
+  арав: "арваас", хорь: "хориос", гуч: "гучаас", дөч: "дөчөөс", тавь: "тавиас", жар: "жараас", дал: "далаас", ная: "наяас", ер: "ерээс", зуу: "зуугаас",
 };
+const OBJECT: Record<string, string> = {
+  тэг: "тэгийг", нэг: "нэгийг", хоёр: "хоёрыг", гурав: "гурвыг", дөрөв: "дөрвийг", тав: "тавыг", зургаа: "зургааг", долоо: "долоог", найм: "наймыг", ес: "есийг",
+  арав: "арвыг", хорь: "хорийг", гуч: "гучийг", дөч: "дөчийг", тавь: "тавийг", жар: "жарыг", дал: "далыг", ная: "наяыг", ер: "ерийг", зуу: "зууг",
+};
+const ENDED: Record<string, string> = {
+  "5-ын": "тавын", "1-ээр": "нэгээр", "2-оор": "хоёроор", "3-аар": "гурваар", "4-өөр": "дөрвөөр", "5-аар": "таваар", "9-ийн": "есийн",
+};
+function ended(w: string) {
+  if (ENDED[w]) return ENDED[w];
+  const [n, end] = w.split("-"), words = number(+n).split(" "), last = words.pop()!;
+  const said = /^(?:аас|ээс|оос|өөс)$/.test(end) ? FROM[last] : /^(?:ыг|ийг|г)$/.test(end) ? OBJECT[last] : undefined;
+  if (!said) throw new Error(`No words for ${w}`);
+  return [...words, said].join(" ");
+}
 // The way the owner says them in the recordings.
 const LETTERS: Record<string, string> = {
   Б: "бэ", В: "вэ", Г: "гэ", Д: "дэ", Ж: "жэ", З: "зэ", Й: "хагас и", К: "ка", Л: "эл", М: "эм", Н: "эн", П: "пэ", Р: "эр", С: "эс", Т: "тэ",
@@ -40,7 +55,7 @@ export function spokenWords(text: string): string {
   if (FIXED[text]) return FIXED[text];
   const out = text
     .replace(/(\d+)–(\d+)/g, (_, a, b) => `${number(+a)}ээс ${number(+b)}`)
-    .replace(/\d+-[а-яөү]+/g, (w) => { if (!ENDED[w]) throw new Error(`No words for ${w}`); return ENDED[w]; })
+    .replace(/\d+-[а-яөү]+/g, ended)
     .replace(/\d+/g, (d, at: number, all: string) => number(+d, NOUN.test(all.slice(at + d.length))))
     .replace(/(?<![А-Яа-яЁёӨөҮү])[бвгджзйклмнпрстфхцчшщъь](?![А-Яа-яЁёӨөҮү])/gi, (c, at: number, all: string) =>
       // "л" and "ч" in a sentence are words of their own (бараг л, юу ч), unless the letter is what it is about.
