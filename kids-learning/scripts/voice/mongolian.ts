@@ -41,6 +41,8 @@ const LETTERS: Record<string, string> = {
   Б: "бэ", В: "вэ", Г: "гэ", Д: "дэ", Ж: "жэ", З: "зэ", Й: "хагас и", К: "ка", Л: "эл", М: "эм", Н: "эн", П: "пэ", Р: "эр", С: "эс", Т: "тэ",
   Ф: "эф", Х: "хэ", Ц: "цэ", Ч: "чэ", Ш: "эш", Щ: "шчэ", Ъ: "хатуугийн тэмдэг", Ь: "зөөлний тэмдэг",
 };
+// Written one way, said another (as the owner says them in the recordings). The site's text keeps its spelling.
+const SAID: [RegExp, string][] = [[/(?<![А-Яа-яЁёӨөҮү])([Гг])араг/g, "$1ариг"]];
 const FIXED: Record<string, string> = {
   // Saying the sign's name would give the answer away.
   "Ь ямар тэмдэг вэ?": "Энэ ямар тэмдэг вэ?",
@@ -53,7 +55,7 @@ const FIXED: Record<string, string> = {
 
 export function spokenWords(text: string): string {
   if (FIXED[text]) return FIXED[text];
-  const out = text
+  let out = text
     .replace(/(\d+)–(\d+)/g, (_, a, b) => `${number(+a)}ээс ${number(+b)}`)
     .replace(/\d+-[а-яөү]+/g, ended)
     .replace(/\d+/g, (d, at: number, all: string) => number(+d, NOUN.test(all.slice(at + d.length))))
@@ -63,6 +65,7 @@ export function spokenWords(text: string): string {
     .replace(/\s*[—–]\s*/g, ", ").replace(/[()]/g, ", ").replace(/\s*\/\s*/g, ", ")
     .replace(/\.{2,}/g, ".").replace(/НЭГ-хоёр-гурав/, "нэг, хоёр, гурав")
     .replace(/\s+([,.!?])/g, "$1").replace(/,\s*(?=[,.!?])/g, "").replace(/\s+/g, " ").trim();
+  for (const [written, said] of SAID) out = out.replace(written, said);
   if (/[^А-Яа-яЁёӨөҮү ,.:!?-]/.test(out)) throw new Error(`Cannot be read aloud: ${out}`);
   // Syllables written in capitals (МА) are read as words; every sentence starts with a capital.
   return out.replace(/[А-ЯЁӨҮ]{2,}/g, (w) => w.toLowerCase()).replace(/(^|[.!?] )([а-яёөү])/g, (_, a, b) => a + b.toUpperCase());
