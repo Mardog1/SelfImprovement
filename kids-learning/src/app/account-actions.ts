@@ -4,8 +4,10 @@ import { createHash, randomBytes } from "node:crypto";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { maySignIn, signedIn } from "@/lib/brake";
+import { after } from "next/server";
+import { mayEmail, maySignIn, signedIn } from "@/lib/brake";
 import { forgetDevice } from "@/lib/family";
+import { mailReady, sendMail } from "@/lib/mail";
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import { createClient, createServiceClient, getMe } from "@/lib/supabase/server";
 
@@ -16,9 +18,19 @@ type State = { ok?: string; error?: string } | null;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const TOKEN = /^[\w-]{43}$/;
 const LINK_HOURS = 24;
+const EMAIL_LINK_HOURS = 1;
+// Written out, never taken from the request: a forged address must not end up in someone's email.
+const SITE = process.env.SITE_URL || "https://it-learning-eta.vercel.app";
 const TOO_MANY = "Хэт олон удаа оролдлоо. Хагас цагийн дараа дахин оролдоно уу.";
 const FAILED = "Устгаж чадсангүй. Дахин оролдоно уу.";
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** A new link for this parent, in place of any older one; null if it could not be stored. */
+async function newLink(parentId: string, hours: number) {
+  const token = randomBytes(32).toString("base64url");
+  const { error } = await createServiceClient().from("reset_links").upsert({ user_id: parentId, token_hash: hash(token), expires_at: new Date(Date.now() + hours * 36e5).toISOString() });
+  return error ? null : `/reset?t=${token}`;
+}
 
 /** The owner makes a link for a parent who forgot their password, and sends it to them. A newer link replaces an older one. */
 export async function makeResetLink(parentId: string): Promise<{ path: string } | { error: string }> {
@@ -27,9 +39,28 @@ export async function makeResetLink(parentId: string): Promise<{ path: string } 
   const db = createServiceClient();
   const { data: parent } = await db.from("profiles").select("id").eq("id", parentId).eq("role", "parent").maybeSingle();
   if (!parent) return { error: "Эцэг эх олдсонгүй." };
-  const token = randomBytes(32).toString("base64url");
-  const { error } = await db.from("reset_links").upsert({ user_id: parentId, token_hash: hash(token), expires_at: new Date(Date.now() + LINK_HOURS * 36e5).toISOString() });
-  return error ? { error: "Линк үүсгэж чадсангүй. Дахин оролдоно уу." } : { path: `/reset?t=${token}` };
+  const path = await newLink(parentId, LINK_HOURS);
+  return path ? { path } : { error: "Линк үүсгэж чадсангүй. Дахин оролдоно уу." };
+}
+
+/** Emails a link to a parent. The answer is the same whether or not the address is registered. */
+export async function emailResetLink(_: State, form: FormData): Promise<State> {
+  if (!mailReady()) return { error: "Одоогоор имэйл илгээх боломжгүй байна." };
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: "Имэйл хаягаа шалгана уу." };
+  if (!(await mayEmail(email))) return { error: "Хэт олон удаа оролдлоо. Нэг цагийн дараа дахин оролдоно уу." };
+  // After the answer, so that its speed does not tell either.
+  after(async () => {
+    try {
+      const { data: parentId, error } = await createServiceClient().rpc("parent_by_email", { address: email });
+      if (error) throw new Error(error.message);
+      const path = parentId && (await newLink(parentId, EMAIL_LINK_HOURS));
+      if (path) await sendMail(email, "Шинэ нууц үг тавих линк", `Сайн байна уу?\n\nШинэ нууц үг тавихын тулд энэ линкийг нээнэ үү. Нэг цаг, нэг удаа ажиллана:\n${SITE}${path}\n\nТа хүсээгүй бол энэ имэйлийг тоох хэрэггүй. Нууц үг тань хэвээр байна.\n\nТоглоод сурцгаая`);
+    } catch (e) {
+      console.error("reset email:", e instanceof Error ? e.message : e);
+    }
+  });
+  return { ok: "Энэ имэйл бүртгэлтэй бол линк удахгүй очно. Ирэхгүй бол спам хавтсаа шалгаарай." };
 }
 
 /** A parent opens the link and chooses a new password. */
