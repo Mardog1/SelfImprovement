@@ -158,16 +158,18 @@ function Round({ q, n, next }: { q: Question; n: number; next: (firstTry: boolea
   const praise = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => { clearTimeout(calm.current); clearTimeout(praise.current); }, []);
 
-  const miss = useCallback((h?: string) => {
-    errors.current++;
-    sfx.no();
+  const nudge = useCallback((text: string) => {
     setState("no");
-    const text = h ?? RETRY[errors.current % RETRY.length];
     setHint(text);
     speak(text);
     clearTimeout(calm.current);
     calm.current = setTimeout(() => setState((s) => (s === "no" ? "play" : s)), 900);
   }, []);
+  const miss = useCallback((h?: string) => {
+    errors.current++;
+    sfx.no();
+    nudge(h ?? RETRY[errors.current % RETRY.length]);
+  }, [nudge]);
 
   const done = useCallback(() => {
     clearTimeout(calm.current);
@@ -184,7 +186,7 @@ function Round({ q, n, next }: { q: Question; n: number; next: (firstTry: boolea
   const locked = state === "yes";
   const mood: Mood = state === "yes" ? "happy" : state === "no" ? "think" : "idle";
   const say = state === "yes" ? CHEERS[n % CHEERS.length] : hint;
-  const p = { miss, done, locked };
+  const p = { miss, nudge, done, locked };
 
   return (
     // Boards fill a phone, so there the hint makes room again as soon as the child goes on.

@@ -2,8 +2,11 @@
 import { useRef } from "react";
 import Rich from "@/components/Rich";
 
-/** Every mini-game gets the question, calls `miss()` on a wrong try and `done()` when solved. */
-export type PlayProps<Q> = { q: Q; miss: (hint?: string) => void; done: () => void; locked: boolean };
+/**
+ * Every mini-game gets the question, calls `miss()` on a wrong try and `done()` when solved.
+ * `nudge()` shows a hint for work that is right so far but not finished; it costs no star.
+ */
+export type PlayProps<Q> = { q: Q; miss: (hint?: string) => void; nudge: (hint: string) => void; done: () => void; locked: boolean };
 
 export function Tile({ children, state = "", onClick, disabled, className = "", label }: {
   children: string; state?: "" | "on" | "ok" | "no"; onClick?: () => void; disabled?: boolean; className?: string; label?: string;
