@@ -45,6 +45,9 @@ export type Profile = {
   username: string | null;
   grade: 1 | 2 | null;
   avatar: string;
+  family_id: string;
+  /** The owner's family: may use the owner's voice, AI and the mood check. */
+  trusted: boolean;
   created_at: string;
 };
 

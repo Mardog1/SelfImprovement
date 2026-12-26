@@ -49,3 +49,15 @@ export function useGuest() {
     return { grade: s.grade, best: new Map(Object.entries(s.best)) };
   }, [raw]);
 }
+
+/** After a parent adds the child: what the guest had on this device (games, land, half-done lessons) becomes the child's. */
+export function moveGuestTo(childId: string) {
+  try {
+    for (const name of ["robot-injener", "hurdan-too", "uhaant-naizuud", "shatar-daam", "land", "unfinished"]) {
+      const mine = localStorage.getItem(`${name}-guest`);
+      if (mine !== null && localStorage.getItem(`${name}-${childId}`) === null) localStorage.setItem(`${name}-${childId}`, mine);
+      localStorage.removeItem(`${name}-guest`);
+    }
+  } catch { /* private mode */ }
+  write({ grade: null, best: {} });
+}

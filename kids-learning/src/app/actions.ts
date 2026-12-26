@@ -2,15 +2,19 @@
 
 import { after } from "next/server";
 import { aiReady } from "@/lib/ai";
+import { lessonById, SUBJECTS } from "@/lib/curriculum";
 import { cleanAnswers, summarize } from "@/lib/mood";
 import { analyzeMood } from "@/lib/mood-analysis";
-import { deviceKidEmail, familyCodeOk, forgetDevice, trustDevice } from "@/lib/family";
+import { deviceKidEmail, familyByCode, familyCodeOk, forgetDevice, newCode, newFamily, trustDevice } from "@/lib/family";
 import { createHmac, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { AVATARS } from "@/lib/avatars";
 import { revalidatePath } from "next/cache";
 import { supabaseReady, supabaseSecretKey } from "@/lib/supabase/env";
 import { createClient, createServiceClient, getMe } from "@/lib/supabase/server";
+
+const OPEN_PER_HOUR = 40;
+const MOST_CHILDREN = 8;
 
 const NOT_READY = "Сайтын тохиргоо дутуу байна.";
 
@@ -37,27 +41,45 @@ export async function signIn(_: unknown, form: FormData) {
   redirect(safeNext(form.get("next")) ?? homeFor(p.role));
 }
 
+/** Registers a parent. With a family's invite code they join that family, otherwise they start a new one. */
 export async function signUp(_: unknown, form: FormData) {
   if (!supabaseReady()) return { error: NOT_READY };
-  if (!familyCodeOk(String(form.get("code") ?? ""))) return { error: "Гэр бүлийн код буруу байна." };
-  const email = String(form.get("email")).trim().toLowerCase();
-  const password = String(form.get("password"));
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const password = String(form.get("password") ?? "");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.endsWith("@kids.local")) return { error: "Имэйл хаягаа шалгана уу." };
   if (password.length < 8) return { error: "Нууц үг 8-аас дээш тэмдэгттэй байх ёстой." };
+  if (password !== String(form.get("password2") ?? "")) return { error: "Хоёр нууц үг таарахгүй байна. Дахин бичнэ үү." };
+
   // Accounts are made here, on the server, so public sign-up stays switched off in Supabase.
   const admin = createServiceClient();
-  // The owner: ADMIN_EMAIL if set, otherwise whoever registers first with the family code.
-  const owner = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const { count: admins, error: countErr } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin");
-  if (countErr) return { error: "Мэдээллийн сан бэлэн биш байна." };
-  const isOwner = owner ? owner === email : admins === 0;
-  const { data, error } = await admin.auth.admin.createUser({
-    email, password, email_confirm: true,
-  });
+  const typed = String(form.get("code") ?? "").trim();
+  const family = typed ? await familyByCode(typed) : null;
+  let isOwner = false;
+  if (!family) {
+    // The site's first account: FAMILY_CODE makes it the owner's. A stranger who is first stays a parent,
+    // and once there is an owner that code opens nothing.
+    const owner = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const { count: admins, error } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin");
+    if (error) return { error: "Мэдээллийн сан бэлэн биш байна." };
+    isOwner = admins === 0 && familyCodeOk(typed) && (!owner || owner === email);
+    if (typed && !isOwner) return { error: "Гэр бүлийн код буруу эсвэл солигдсон байна. Кодоо дахин аваарай." };
+    if (!isOwner) {
+      // A brake on robots: far more than real families would make in an hour.
+      const { count: fresh, error: freshErr } = await admin.from("families").select("id", { count: "exact", head: true })
+        .gte("created_at", new Date(Date.now() - 36e5).toISOString());
+      if (freshErr || (fresh ?? 0) >= OPEN_PER_HOUR) return { error: "Одоо олон хүн бүртгүүлж байна. Нэг цагийн дараа дахин оролдоно уу." };
+    }
+  }
+
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error || !data.user) return { error: error?.code === "email_exists" ? "Энэ имэйл бүртгэлтэй байна. Нэвтэрнэ үү." : "Бүртгэж чадсангүй. Имэйл, нууц үгээ шалгана уу." };
   // Without a profile an account can open nothing, so this row is what lets a parent in.
-  const { error: profileErr } = await admin.from("profiles").upsert({
-    id: data.user.id, role: isOwner ? "admin" : "parent", display_name: String(form.get("name") || "").trim().slice(0, 60) || email.split("@")[0],
-  });
+  const home = family ?? (await newFamily());
+  const { error: profileErr } = home
+    ? await admin.from("profiles").upsert({
+        id: data.user.id, role: isOwner ? "admin" : "parent", family_id: home.id, trusted: isOwner || home.trusted, display_name: email.split("@")[0].slice(0, 60),
+      })
+    : { error: true };
   if (profileErr) {
     await admin.auth.admin.deleteUser(data.user.id);
     return { error: "Бүртгэж чадсангүй. Дахин оролдоно уу." };
@@ -66,6 +88,14 @@ export async function signUp(_: unknown, form: FormData) {
   if (inErr) return { error: "Бүртгэл үүслээ. Одоо нэвтэрнэ үү." };
   await trustDevice(data.user.id);
   redirect(homeFor(isOwner ? "admin" : "parent"));
+}
+
+/** A parent replaces the invite code, for example after sending it to the wrong person. */
+export async function changeFamilyCode() {
+  const { profile } = await getMe();
+  if (!profile || (profile.role !== "parent" && profile.role !== "admin")) return;
+  await createServiceClient().from("families").update({ code: newCode() }).eq("id", profile.family_id);
+  revalidatePath("/parent");
 }
 
 /** Password for a child account, derived on the server so nobody has to remember one. */
@@ -139,34 +169,64 @@ export async function setDeviceTrust(on: boolean) {
 }
 
 /** Parent creates a child profile: name, grade and picture only. */
-export async function createChild(_: unknown, form: FormData) {
+export async function createChild(_: unknown, form: FormData): Promise<{ ok?: string; childId?: string; error?: string }> {
   const { user, profile } = await getMe();
   if (!user || !profile || (profile.role !== "parent" && profile.role !== "admin")) return { error: "Эрх хүрэхгүй байна." };
 
-  const name = String(form.get("name")).trim();
-  const grade = Number(form.get("grade")) === 2 ? 2 : 1;
-  const avatar = String(form.get("avatar") || "🐻");
-  if (!name) return { error: "Хүүхдийн нэрийг оруулна уу." };
+  const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
+  const grade = Number(form.get("grade"));
+  const avatar = String(form.get("avatar") ?? "");
+  if (!/^\p{L}[\p{L}\p{M} .'-]{1,29}$/u.test(name)) return { error: "Хүүхдийн нэрийг үсгээр, 2–30 тэмдэгтээр бичнэ үү." };
+  if (grade !== 1 && grade !== 2) return { error: "Хүүхдийн ангийг сонгоно уу." };
+  if (!AVATARS.includes(avatar)) return { error: "Хүүхдийн зургийг сонгоно уу." };
 
   const admin = createServiceClient();
+  // The family always comes from the signed-in parent, never from the form.
+  const { data: kids, error: kidsErr } = await admin.from("profiles").select("display_name").eq("family_id", profile.family_id).eq("role", "child");
+  if (kidsErr) return { error: "Хүүхэд нэмж чадсангүй. Дахин оролдоно уу." };
+  if (kids.length >= MOST_CHILDREN) return { error: `Нэг айлд ${MOST_CHILDREN} хүртэл хүүхэд нэмнэ.` };
+  if (kids.some((k) => k.display_name.toLowerCase() === name.toLowerCase())) return { error: `${name} нэртэй хүүхэд аль хэдийн нэмэгдсэн байна. Өөр хүүхэд бол нэрийг нь ялгаатай бичнэ үү.` };
   const username = `kid_${randomBytes(6).toString("hex")}`;
   const { data, error } = await admin.auth.admin.createUser({
     email: `${username}@kids.local`,
     password: randomBytes(24).toString("hex"),
     email_confirm: true,
   });
-  if (error || !data.user) return { error: error?.message ?? "Алдаа гарлаа" };
+  if (error || !data.user) return { error: "Хүүхэд нэмж чадсангүй. Дахин оролдоно уу." };
   await admin.auth.admin.updateUserById(data.user.id, { password: kidPassword(data.user.id) });
 
   const { error: upErr } = await admin
     .from("profiles")
-    .upsert({ id: data.user.id, role: "child", parent_id: user.id, username, grade, avatar, display_name: name });
+    .upsert({ id: data.user.id, role: "child", parent_id: user.id, username, grade, avatar, display_name: name, family_id: profile.family_id, trusted: profile.trusted });
   if (upErr) {
     await admin.auth.admin.deleteUser(data.user.id);
-    return { error: upErr.message };
+    return { error: "Хүүхэд нэмж чадсангүй. Дахин оролдоно уу." };
+  }
+  const before = guestResults(form.get("guest"), data.user.id);
+  if (before.length) {
+    const { error: carryErr } = await admin.from("game_results").insert(before);
+    if (carryErr) {
+      // Start over whole, so the stars are not left behind.
+      await admin.auth.admin.deleteUser(data.user.id);
+      return { error: "Оддыг шилжүүлж чадсангүй. Дахин оролдоно уу." };
+    }
   }
   revalidatePath("/parent");
-  return { ok: `${name} нэмэгдлээ! «Тоглох» дээр дараад нэрээ сонгоод орно.` };
+  return { childId: data.user.id, ok: `${name} нэмэгдлээ! «Тоглох» дээр дараад нэрээ сонгоод орно.` };
+}
+
+/** Best scores a child earned as a guest on this device, checked against the real lessons. */
+function guestResults(raw: unknown, childId: string) {
+  let best: unknown;
+  try { best = JSON.parse(String(raw || "{}")); } catch { return []; }
+  if (!best || typeof best !== "object") return [];
+  return Object.entries(best).flatMap(([id, ratio]) => {
+    if (typeof ratio !== "number" || !(ratio >= 0 && ratio <= 1)) return [];
+    const quiz = /^([12])-(\w+)-quiz$/.exec(id);
+    const at = lessonById(id) ?? (quiz && Object.hasOwn(SUBJECTS, quiz[2]) ? { subject: quiz[2], grade: Number(quiz[1]) } : null);
+    if (!at) return [];
+    return [{ child_id: childId, lesson_id: id, subject: at.subject, grade: at.grade, kind: quiz ? "quiz" : "lesson", score: Math.round(ratio * 100), total: 100 }];
+  });
 }
 
 export async function saveResult(r: {
@@ -182,8 +242,8 @@ export async function saveResult(r: {
 }
 
 export async function saveMood(raw: unknown) {
-  const { supabase, user } = await getMe();
-  if (!user) return;
+  const { supabase, user, profile } = await getMe();
+  if (!user || !profile?.trusted) return;
   // Scores are worked out here, not trusted from the browser.
   const answers = cleanAnswers(raw);
   if (!Object.keys(answers).length) return;

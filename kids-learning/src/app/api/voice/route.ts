@@ -1,10 +1,10 @@
 import { getMe } from "@/lib/supabase/server";
 import { bucket, CLIP, fromOwner, storedClips, VERSION, type Pack } from "@/lib/voice-store";
 
-/** Which voice version is in use and what it can say. */
+/** For the owner's family only. Which voice version is in use and what it can say. */
 export async function GET() {
   const { profile } = await getMe();
-  if (!profile) return new Response(null, { status: 401 });
+  if (!profile?.trusted) return new Response(null, { status: 401 });
   const { data } = await bucket().download("current.json");
   return new Response(data ? await data.text() : "null", { headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store" } });
 }

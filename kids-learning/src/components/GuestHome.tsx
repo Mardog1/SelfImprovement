@@ -17,7 +17,7 @@ export default function GuestHome() {
       </header>
       <HomeSections base="/try" grade={guest.grade} best={guest.best} player="guest" />
       <p className="rounded-3xl bg-white/90 px-5 py-3 text-center text-sm font-bold text-soft">
-        Аав, ээжид: бүртгэл хэрэггүй. Од, ахиц зөвхөн энэ төхөөрөмж дээр хадгалагдана. <Link href="/login" className="text-grape">Нэвтрэх</Link>
+        Аав, ээжид: бүртгэл хэрэггүй. Од, ахиц зөвхөн энэ төхөөрөмж дээр хадгалагдана. Алдахгүйн тулд <Link href="/signup" className="text-grape">бүртгүүлээрэй</Link>.
       </p>
     </div>
   );
