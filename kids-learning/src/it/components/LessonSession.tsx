@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import type { Lesson, Unit } from "@/it/lib/curriculum";
+import { courseById, type Lesson, type Unit } from "@/it/lib/curriculum";
 import { dayKey, QUIZ_PASS_PCT, type Lessons } from "@/it/lib/progress";
 import { choiceOrder } from "@/it/lib/shuffle";
 import { labForUnit } from "@/it/lib/labs";
@@ -108,7 +108,7 @@ export function LessonSession({
       <section className="it-panel flex flex-col gap-4">
         <div>
           <p className="text-sm text-[#5b5a55]">
-            {skillById(unit.skill).name}
+            {skillById(unit.skill).name} · {courseById(unit.course).title}
             {byAi && " · AI бичсэн, алдаатай байж болно"}
           </p>
           <h1 className="text-2xl font-extrabold">{unit.title}</h1>

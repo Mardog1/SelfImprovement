@@ -1,5 +1,7 @@
 import type { Question } from "./questions";
-import type { SkillId } from "./skills";
+import { COURSE_LESSONS } from "./course-lessons";
+import { COURSE_DEFS } from "./courses";
+import { SKILLS, type SkillId } from "./skills";
 
 // One unit = one 1-hour day: 15 min read, 30 min hands-on, 15 min quiz.
 export type Lesson = {
@@ -7,17 +9,19 @@ export type Lesson = {
   practice: string[]; // hands-on tasks on a real computer
   quiz: Omit<Question, "id" | "skill" | "level">[];
 };
-export type Unit = { id: string; skill: SkillId; title: string; goal: string; lesson?: Lesson };
+export type Unit = { id: string; skill: SkillId; course: string; title: string; goal: string; lesson?: Lesson };
 
 const u = (skill: SkillId, n: number, title: string, goal: string, lesson?: Lesson): Unit => ({
   id: `${skill}-${n}`,
   skill,
+  course: skill,
   title,
   goal,
-  lesson,
+  lesson: lesson ?? COURSE_LESSONS[`${skill}-${n}`],
 });
 
-export const UNITS: Unit[] = [
+// The six core lessons of each topic. Passing them opens the next topics on the tree.
+const CORE: Unit[] = [
   // ───────── Компьютерын суурь ─────────
   u("hardware", 1, "Компьютер юунаас бүтдэг вэ", "CPU, RAM, дискний үүргийг тайлбарлах", {
     read: [
@@ -338,5 +342,21 @@ export const UNITS: Unit[] = [
   u("cloud", 6, "Архитектур ба зардал", "Well-Architected, төлбөрийн загвар"),
 ];
 
-export const unitsOf = (skill: SkillId) => UNITS.filter((x) => x.skill === skill);
+export type Course = { id: string; skill: SkillId; title: string; exam: string; units: Unit[] };
+
+export const COURSES: Course[] = SKILLS.flatMap((s) => [
+  { id: s.id, skill: s.id, title: "Суурь", exam: s.exam, units: CORE.filter((x) => x.skill === s.id) },
+  ...COURSE_DEFS.filter((c) => c.skill === s.id).map((c) => ({
+    ...c,
+    units: c.units.map(([title, goal], i): Unit => {
+      const id = `${c.id}-${i + 1}`;
+      return { id, skill: c.skill, course: c.id, title, goal, lesson: COURSE_LESSONS[id] };
+    }),
+  })),
+]);
+
+export const UNITS: Unit[] = COURSES.flatMap((c) => c.units);
+export const coursesOf = (skill: SkillId) => COURSES.filter((c) => c.skill === skill);
+export const courseById = (id: string) => COURSES.find((c) => c.id === id)!;
+export const coreOf = (skill: SkillId) => courseById(skill).units;
 export const unitById = (id: string) => UNITS.find((x) => x.id === id);

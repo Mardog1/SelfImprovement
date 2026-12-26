@@ -1,6 +1,6 @@
 import { PLACEMENT } from "./questions";
 import { SKILLS, type SkillId } from "./skills";
-import { UNITS, unitsOf, type Unit } from "./curriculum";
+import { COURSES, courseById, coreOf, unitById, type Course, type Unit } from "./curriculum";
 
 export type PlacementResult = {
   takenAt: string;
@@ -66,10 +66,10 @@ export function streak(l: Lessons, now = new Date()) {
   return n;
 }
 
-// A node is mastered by the placement test or by passing all of its units.
+// A node is mastered by the placement test or by passing its core course.
 export function nodeStates(scores: Record<SkillId, SkillScore> | null, lessons: Lessons = {}) {
   const mastered = (id: SkillId) =>
-    (scores ? scores[id].pct >= MASTERY_PCT : false) || unitsOf(id).every((x) => lessons[x.id]);
+    (scores ? scores[id].pct >= MASTERY_PCT : false) || coreOf(id).every((x) => lessons[x.id]);
   const states = {} as Record<SkillId, NodeState>;
   for (const s of SKILLS) {
     states[s.id] = mastered(s.id) ? "mastered" : s.requires.every(mastered) ? "open" : "locked";
@@ -82,12 +82,14 @@ export function startingSkill(states: Record<SkillId, NodeState>) {
   return SKILLS.find((s) => states[s.id] === "open") ?? null;
 }
 
-// Next lesson in an open topic, in tree order.
+// The next lesson: the rest of the course being studied, then core courses in tree order, then the deeper ones.
 export function nextUnit(states: Record<SkillId, NodeState>, lessons: Lessons): Unit | null {
-  for (const s of SKILLS) {
-    if (states[s.id] !== "open") continue;
-    const next = UNITS.find((x) => x.skill === s.id && !lessons[x.id]);
-    if (next) return next;
-  }
-  return null;
+  const left = (c: Course) => c.units.find((x) => !lessons[x.id]);
+  const last = unitById(Object.keys(lessons).at(-1) ?? "");
+  const current = last && left(courseById(last.course));
+  if (current) return current;
+  const core = COURSES.find((c) => c.id === c.skill && states[c.skill] === "open" && left(c));
+  const deeper = COURSES.find((c) => c.id !== c.skill && states[c.skill] === "mastered" && left(c));
+  const next = core ?? deeper;
+  return next ? left(next)! : null;
 }

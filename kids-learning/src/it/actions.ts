@@ -4,7 +4,7 @@ import { z } from "zod";
 import { aiJson, aiText, type AiResult } from "@/it/lib/ai";
 import { labById } from "@/it/lib/labs";
 import { AnalysisSchema, MAX_MISSES, MissSchema, type Analysis } from "@/it/lib/analysis-schema";
-import { unitById, unitsOf, type Lesson } from "@/it/lib/curriculum";
+import { courseById, unitById, type Lesson } from "@/it/lib/curriculum";
 import { LessonSchema, QuizSchema, type QuizItem } from "@/it/lib/lesson-schema";
 import { PLACEMENT } from "@/it/lib/questions";
 import { scoreBySkill } from "@/it/lib/progress";
@@ -24,10 +24,11 @@ answer нь зөв сонголтын 0-ээс эхэлсэн дугаар. why 
 function about(unitId: string) {
   const unit = unitById(unitId);
   if (!unit) return null;
-  const skill = skillById(unit.skill);
+  const course = courseById(unit.course);
   return {
     unit,
-    text: `Сэдэв: ${skill.name} (зорилтот шалгалт: ${skill.exam})\nХичээл: ${unit.title}\nЗорилго: ${unit.goal}`,
+    course,
+    text: `Сэдэв: ${skillById(unit.skill).name}\nКурс: ${course.title} (зорилт: ${course.exam})\nХичээл: ${unit.title}\nЗорилго: ${unit.goal}`,
   };
 }
 
@@ -75,13 +76,13 @@ export async function writeLesson(unitId: string, missedIds: string[], analysis:
   if (!a || !missed.success || !an.success) return BAD;
   const gaps = an.data?.gaps.filter((g) => g.skill === a.unit.skill).map((g) => `- ${g.topic}: ${g.detail}`) ?? [];
   const weak = PLACEMENT.filter((q) => q.skill === a.unit.skill && missed.data.includes(q.id)).map((q) => `- ${q.text}`);
-  const others = unitsOf(a.unit.skill).map((x, i) => `${i + 1}. ${x.title}: ${x.goal}${x.id === a.unit.id ? "  <- ЭНЭ ХИЧЭЭЛ" : ""}`);
+  const others = a.course.units.map((x, i) => `${i + 1}. ${x.title}: ${x.goal}${x.id === a.unit.id ? "  <- ЭНЭ ХИЧЭЭЛ" : ""}`);
   return aiJson(
     LessonSchema,
     `${TEACHER}\n\n${QUIZ_RULES}`,
     `${a.text}
 
-Сэдвийн бүх хичээл (бусдынх нь агуулгыг бүү давт):
+Курсийн бүх хичээл (бусдынх нь агуулгыг бүү давт):
 ${others.join("\n")}
 ${weak.length ? `\nСуралцагч түвшин тогтоох тестэд дараахыг алдсан. Энэ хичээлд хамаатайг нь илүү тайлбарла:\n${weak.join("\n")}\n` : ""}
 ${an.data ? `\nСуралцагчийн шалгалтын шинжилгээ. Хичээлийн түвшин, жишээг үүнд тааруул:\n${an.data.lessonAdvice}\n${gaps.join("\n")}\n` : ""}

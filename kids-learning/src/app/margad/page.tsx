@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AnalysisCard, useAnalyze } from "@/it/components/AnalysisCard";
 import { SkillTree } from "@/it/components/SkillTree";
+import { courseById } from "@/it/lib/curriculum";
 import { PLACEMENT } from "@/it/lib/questions";
 import { SKILLS, skillById } from "@/it/lib/skills";
 import {
@@ -66,11 +67,11 @@ export default function Home() {
             <>
               <h2 className="text-2xl font-extrabold">{next.title}</h2>
               <p>
-                {skillById(next.skill).name} · {next.goal}
+                {skillById(next.skill).name} · {courseById(next.course).title} · {next.goal}
               </p>
             </>
           ) : (
-            <h2 className="text-xl font-extrabold">Бүх сэдвийг эзэмшлээ!</h2>
+            <h2 className="text-xl font-extrabold">Бүх хичээлийг дуусгалаа!</h2>
           )}
           <div className="flex flex-wrap gap-3">
             {next && (
@@ -98,7 +99,7 @@ export default function Home() {
 
       <SkillTree states={states} scores={scores} start={start?.id ?? null} />
       <p className="text-center text-sm text-[#5b5a55]">
-        Түвшин тогтоох тестээс {MASTERY_PCT}%-аас дээш авах эсвэл бүх хичээлийг нь давбал сэдэв эзэмшигдэж, дараагийнх нь нээгдэнэ.
+        Түвшин тогтоох тестээс {MASTERY_PCT}%-аас дээш авах эсвэл суурь курсийг нь давбал сэдэв эзэмшигдэж, дараагийнх нь нээгдэнэ.
       </p>
     </main>
   );
