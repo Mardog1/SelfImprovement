@@ -18,11 +18,12 @@ const SYSTEM = `Та бага насны хүүхдийн хөгжил, сург
 
 export async function generateSuggestion(childId: string) {
   if (!aiReady()) return { error: "AI түлхүүр (ANTHROPIC_API_KEY) тохируулаагүй байна." };
-  const { supabase, user } = await getMe();
+  const { supabase, user, profile } = await getMe();
   if (!user) return { error: "Нэвтэрнэ үү." };
+  if (!profile?.trusted) return { error: "AI зөвлөмж энэ бүртгэлд нээлттэй биш." };
 
   // RLS limits these reads to the parent's own children.
-  const { data: child } = await supabase.from("profiles").select("id, grade").eq("id", childId).eq("parent_id", user.id).single();
+  const { data: child } = await supabase.from("profiles").select("id, grade").eq("id", childId).eq("family_id", profile.family_id).single();
   if (!child) return { error: "Хүүхэд олдсонгүй." };
   const [{ data: results }, { data: moods }] = await Promise.all([
     supabase.from("game_results").select("lesson_id, subject, kind, score, total, mistakes, created_at").eq("child_id", childId).order("created_at", { ascending: false }).limit(60),
@@ -65,8 +66,9 @@ export async function generateSuggestion(childId: string) {
 
 /** The parent asks for the analysis by hand (when it wasn't made right after the test). */
 export async function generateMoodAnalysis(moodId: number) {
-  const { supabase, user } = await getMe();
+  const { supabase, user, profile } = await getMe();
   if (!user) return { error: "Нэвтэрнэ үү." };
+  if (!profile?.trusted) return { error: "AI зөвлөмж энэ бүртгэлд нээлттэй биш." };
   // RLS: only the child's parent or the admin can see this row.
   const { data: mood } = await supabase.from("mood_checks").select("id, child_id").eq("id", moodId).single();
   if (!mood) return { error: "Тест олдсонгүй." };

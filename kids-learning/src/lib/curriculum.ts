@@ -12,8 +12,9 @@ import {
   sortQ, drumQ, pianoQ, moveQ, bondQ, neighborQ, ordinalQ, missingQ, diffQ, placeQ, within1000Q, groupsQ, shareQ,
   remainderQ, doubleQ, clipsQ, diphthongQ,
 } from "./games";
+import { WONDERS } from "./wonders";
 
-export type SubjectId = "mat" | "mon" | "huno" | "ermd" | "irgen" | "hugjim" | "tamir" | "urlag";
+export type SubjectId = "mat" | "mon" | "huno" | "ermd" | "irgen" | "hugjim" | "tamir" | "urlag" | "gaihal";
 
 export const SUBJECTS: Record<SubjectId, { name: string; icon: string; color: string; from: string; to: string; edge: string; tone: "day" | "dawn" | "night" | "meadow" }> = {
   mat: { name: "Математик", icon: "🧮", color: "bg-[#3da9fc]", from: "#6cc4ff", to: "#2b8df0", edge: "#1c6fc4", tone: "day" },
@@ -24,6 +25,7 @@ export const SUBJECTS: Record<SubjectId, { name: string; icon: string; color: st
   hugjim: { name: "Хөгжим", icon: "🎵", color: "bg-[#d957d0]", from: "#f08be6", to: "#cb41c2", edge: "#962a8f", tone: "night" },
   tamir: { name: "Биеийн тамир", icon: "🤸", color: "bg-[#86b817]", from: "#b4dc4b", to: "#7fb011", edge: "#5a7f06", tone: "day" },
   urlag: { name: "Дүрслэх урлаг", icon: "🎨", color: "bg-[#12b5c9]", from: "#52d6e4", to: "#0ca3b8", edge: "#057687", tone: "meadow" },
+  gaihal: { name: "Гайхалтай ертөнц", icon: "🦖", color: "bg-[#f0a500]", from: "#ffc845", to: "#f08a00", edge: "#b86200", tone: "meadow" },
 };
 
 export type Lesson = {
@@ -36,7 +38,10 @@ export type Lesson = {
   goal: string;
   /** Short explanation shown before the game starts. */
   intro: string;
-  source: string;
+  /** The state's video lessons for the subject. The interest lessons have none. */
+  source?: string;
+  /** Shown in place of the lesson's number, for children who cannot read the title yet. */
+  icon?: string;
   make: () => Question[];
 };
 
@@ -147,7 +152,7 @@ export const LESSONS: Lesson[] = [
     () => choice("Чамаас том охиныг юу гэдэг вэ?", "Эгч", ["Дүү", "Ах"], "👧"),
   ], 6)),
   L(1, "huno", 6, "address", "Хаяг байршлаа зөв хэлж суръя", "Өөрийн хаяг, гэрийнхээ байршлыг мэдэх", "Төөрвөл хаягаа хэлж чаддаг байх нь чухал!", () => fromBank([
-    () => choice("Төөрчихвөл хэнд хандах вэ?", "👮 Цагдаа", ["🐕 Нохой", "Танихгүй хүний машинд суух"]),
+    () => choice("Төөрчихвөл хэнд хандах вэ?", "👮 Цагдаа", ["🐕 Нохой", "🚗 Танихгүй хүний машинд суух"]),
     () => choice("Хаягт юу ордог вэ?", "Дүүрэг, хороо, байр, тоот", ["Дуртай хоол", "Тоглоомын нэр"]),
     () => choice("Яаралтай үед ямар дугаар руу залгах вэ?", "102", ["123", "555"], "📞", "Цагдаа 102, түймэр 101, түргэн тусламж 103"),
     () => choice("Түргэн тусламжийн дугаар аль нь вэ?", "103", ["101", "102"], "🚑"),
@@ -591,7 +596,7 @@ LESSONS.push(
     () => choice("Аль бөмбөг хамгийн том вэ?", "🏀 Сагсан бөмбөг", ["🎾 Теннисний бөмбөг", "🏓 Ширээний теннисний бөмбөг"]),
     () => choice("Аль бөмбөг хамгийн жижиг вэ?", "🏓 Ширээний теннис", ["⚽ Хөл бөмбөг", "🏐 Гар бөмбөг"]),
     () => choice("Хөлөөрөө өшиглөдөг бөмбөг аль нь вэ?", "⚽ Хөл бөмбөг", ["🏀 Сагсан бөмбөг", "🎳 Боулинг"]),
-    () => choice("Бөмбөг барихдаа юуг харах вэ?", "👀 Бөмбөгийг", ["Тэнгэрийг", "Гутлаа"]),
+    () => choice("Бөмбөг барихдаа юуг харах вэ?", "⚽ Бөмбөгийг", ["☁️ Тэнгэрийг", "👟 Гутлаа"]),
     () => moveQ("Бөмбөгийг дээш шидээд бариарай!", "⚽", 5),
   ], 5)),
   L(1, "tamir", 4, "stretch", "Сунгалтын дасгал, уян хатан байдал", "Уян хатан байдлыг хөгжүүлэх", "Сунгахдаа удаан, зөөлөн хийнэ. Өвдөж болохгүй!", () => [
@@ -613,7 +618,7 @@ LESSONS.push(
   L(2, "tamir", 1, "walk", "Алхаа, бөмбөг өнхрүүлэх", "Зөв алхах, бөмбөгийг оновчтой өнхрүүлэх", "Нуруугаа тэгшлээд, гараа хөлтэйгөө зөрүүлж алхана.", () => fromBank([
     () => choice("Алхахдаа гар хөл хэрхэн хөдлөх вэ?", "Зөрүүлж (баруун хөл — зүүн гар)", ["Нэг талын гар хөл хамт"]),
     () => choice("Бөмбөг өнхрүүлэхдээ?", "Бөхийгөөд газраар нь түлхэнэ", ["Дээш шиднэ"]),
-    () => choice("Онилохдоо юуг харах вэ?", "🎯 Байг", ["Хөлөө", "Тэнгэрийг"]),
+    () => choice("Онилохдоо юуг харах вэ?", "🎯 Байг", ["🦶 Хөлөө", "☁️ Тэнгэрийг"]),
     () => moveQ("Өлмий дээрээ алхаарай", "🚶", 10),
     () => moveQ("Өсгий дээрээ алхаарай", "🚶", 10),
   ], 5)),
@@ -702,6 +707,13 @@ LESSONS.push(
   ], 4)),
 );
 
+// ================= Гайхалтай ертөнц =================
+// Not in the textbooks: what children of 6–7 like, the same themes in both grades, harder in grade 2.
+LESSONS.push(...([1, 2] as const).flatMap((grade) => WONDERS.map((w, i): Lesson => ({
+  id: `${grade}-gaihal-${w.id}`, grade, subject: "gaihal", week: i + 1,
+  title: w.title, goal: w.goal, intro: w.intro, icon: w.icon, make: () => w.make(grade),
+}))));
+
 // ---------- Shared banks ----------
 
 const SEASON_BANK: (() => Question)[] = [
@@ -789,9 +801,12 @@ export function bestScores(results: { lesson_id: string; score: number; total: n
   return best;
 }
 
-/** Today's three games: the next unfinished lesson from three subjects, least-practised subjects first. */
+/**
+ * Today's three games: the next unfinished lesson of the two least-practised textbook subjects, then one
+ * from what children like. When either side is finished, the other fills its place.
+ */
 export function todaysGames(grade: 1 | 2, best: Map<string, number>): Lesson[] {
-  return (Object.keys(SUBJECTS) as SubjectId[])
+  const next = (Object.keys(SUBJECTS) as SubjectId[])
     .map((s, i) => {
       const ls = lessonsFor(grade, s);
       const done = ls.filter((l) => (best.get(l.id) ?? 0) >= 0.6).length;
@@ -799,6 +814,7 @@ export function todaysGames(grade: 1 | 2, best: Map<string, number>): Lesson[] {
     })
     .filter((x): x is typeof x & { next: Lesson } => Boolean(x.next))
     .sort((a, b) => a.share - b.share || a.i - b.i)
-    .slice(0, 3)
     .map((x) => x.next);
+  const fun = next.filter((l) => l.subject === "gaihal");
+  return [...next.filter((l) => l.subject !== "gaihal").slice(0, 3 - fun.length), ...fun];
 }

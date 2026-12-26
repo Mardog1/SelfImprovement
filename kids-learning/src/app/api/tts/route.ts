@@ -10,11 +10,11 @@ export async function GET(req: Request) {
   const region = process.env.AZURE_SPEECH_REGION;
   const ready = Boolean(key && region && /^[a-z0-9]+$/.test(region));
   const url = new URL(req.url);
-  if (url.searchParams.has("check")) return Response.json({ ok: ready });
+  if (url.searchParams.has("check")) return Response.json({ ok: ready && Boolean((await getMe()).profile?.trusted) }); // paid speech is for the owner's family
   if (!ready) return new Response(null, { status: 503 });
 
   const { profile } = await getMe();
-  if (!profile) return new Response(null, { status: 401 });
+  if (!profile?.trusted) return new Response(null, { status: 401 });
   const text = (url.searchParams.get("text") ?? "").slice(0, 400);
   if (!text.trim()) return new Response(null, { status: 400 });
   const voice = url.searchParams.get("voice") === "male" ? "mn-MN-BataaNeural" : "mn-MN-YesuiNeural";

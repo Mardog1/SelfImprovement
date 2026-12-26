@@ -23,6 +23,7 @@ async function pictures() {
         <div className="card space-y-4 text-lg">
           <p>Аав, ээжээ дуудаарай. Энэ төхөөрөмж дээр эцэг эх нэг удаа нэвтэрнэ.</p>
           <Link className="btn inline-block" href="/login">Аав, ээж нэвтрэх</Link>
+          <p><Link className="font-extrabold text-grape" href="/try">Бүртгэлгүй тоглож үзэх</Link></p>
         </div>
       )}
       {kids && !kids.length && (
