@@ -106,7 +106,7 @@ export function Spell({ q, miss, done, locked }: PlayProps<SpellQ>) {
 
 // ---------------- Trace a letter ----------------
 const S = 340;
-export function Trace({ q, miss, done, locked }: PlayProps<TraceQ>) {
+export function Trace({ q, miss, nudge, done, locked }: PlayProps<TraceQ>) {
   const guide = useRef<HTMLCanvasElement>(null);
   const ink = useRef<HTMLCanvasElement>(null);
   const last = useRef<[number, number] | null>(null);
@@ -151,8 +151,11 @@ export function Trace({ q, miss, done, locked }: PlayProps<TraceQ>) {
       if (L) { letter++; if (D) covered++; }
       if (D) { stroke++; if (!L) outside++; }
     }
-    if (covered / letter > 0.72 && outside / stroke < 0.62) done();
-    else { miss(covered / letter <= 0.72 ? "Үсгийн бүх зураасыг дүүргээрэй." : "Саарал зураасаа дагаарай."); clear(); }
+    const full = covered / letter > 0.72, neat = outside / stroke < 0.62;
+    if (full && neat) done();
+    // Neat but not finished: the child goes on from here, and it is no mistake.
+    else if (neat) nudge("Үсгийн бүх зураасыг дүүргээрэй.");
+    else { miss("Саарал зураасаа дагаарай."); clear(); }
   };
   return (
     <div className="space-y-4 text-center">
@@ -283,7 +286,8 @@ export function Echo({ q, miss, done, locked }: PlayProps<EchoQ>) {
     timers.current.push(setTimeout(() => { setPlaying(false); setHeard(true); }, 350 + q.seq.length * 620));
   };
   const hit = (n: number) => {
-    if (playing || locked) return;
+    // One more tap after the last right note changes nothing.
+    if (playing || locked || pos === q.seq.length) return;
     sound(n); flash(n);
     if (!heard) return;
     if (n === q.seq[pos]) { if (pos + 1 === q.seq.length) timers.current.push(setTimeout(done, 450)); setPos(pos + 1); }

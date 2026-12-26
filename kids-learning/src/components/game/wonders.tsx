@@ -56,7 +56,7 @@ const Block = ({ c }: { c: string }) => (c === "." ? null : (
   <span className="block h-full w-full rounded-[18%]" style={{ background: BLOCKS[c][0], boxShadow: "inset 0 -.28em 0 rgb(0 0 0 / .16), inset 0 .2em 0 rgb(255 255 255 / .45)" }} />
 ));
 
-export function Build({ q, miss, done, locked }: PlayProps<BuildQ>) {
+export function Build({ q, miss, nudge, done, locked }: PlayProps<BuildQ>) {
   const w = q.goal[0].length, goal = q.goal.join("");
   const given = (i: number) => q.mirror && i % w < w / 2;
   const colors = [...new Set(goal.replaceAll(".", ""))];
@@ -73,7 +73,8 @@ export function Build({ q, miss, done, locked }: PlayProps<BuildQ>) {
     const bad = cells.flatMap((c, i) => (c === goal[i] ? [] : [i]));
     if (!bad.length) return done();
     setWrong(bad);
-    miss("Гэрэлтсэн нүднүүдийг хараарай.");
+    // Only empty cells left: the child is not finished yet, which is no mistake.
+    (bad.every((i) => cells[i] === ".") ? nudge : miss)("Гэрэлтсэн нүднүүдийг хараарай.");
   };
   const grid = { gridTemplateColumns: `repeat(${w}, minmax(0, 1fr))` };
   return (
@@ -109,7 +110,7 @@ const STEP_NAMES: Record<Step, string> = { up: "Дээш", right: "Баруун 
 const Arrow = ({ step, size }: { step: Step; size: number }) => <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden style={{ transform: `rotate(${TURN[step]}deg)` }}><path d="M12 3 21 13h-5.500v8h-7v-8H3z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>;
 const MOST = 12;
 
-export function Path({ q, miss, done, locked }: PlayProps<PathQ>) {
+export function Path({ q, miss, nudge, done, locked }: PlayProps<PathQ>) {
   const [plan, setPlan] = useState<Step[]>([]);
   const [at, setAt] = useState(q.start);
   const [now, setNow] = useState<number | null>(null); // the step being walked
@@ -119,12 +120,13 @@ export function Path({ q, miss, done, locked }: PlayProps<PathQ>) {
   const add = (s: Step) => { if (!running && !locked && plan.length < MOST) { sfx.tap(); setPlan([...plan, s]); } };
 
   const walk = () => {
-    const home = (hint: string) => { miss(hint); timer.current = setTimeout(() => { setAt(q.start); setNow(null); }, 900); };
+    const home = (tell: typeof nudge, hint: string) => { tell(hint); timer.current = setTimeout(() => { setAt(q.start); setNow(null); }, 900); };
     const go = (i: number, from: number) => {
-      if (i === plan.length) return home("Арай хүрсэнгүй. Дахиад сум нэм.");
+      // Trying the way arrow by arrow is a good way to plan; only bumping into something is a mistake.
+      if (i === plan.length) return home(nudge, "Арай хүрсэнгүй. Дахиад сум нэм.");
       setNow(i);
       const to = stepFrom(from, plan[i], q.size);
-      if (to === null || q.walls.includes(to)) return home("Тэр зүгт явж болохгүй. Өөр замаар яв.");
+      if (to === null || q.walls.includes(to)) return home(miss, "Тэр зүгт явж болохгүй. Өөр замаар яв.");
       sfx.hop();
       setAt(to);
       timer.current = setTimeout(() => (to === q.goal ? done() : go(i + 1, to)), 480);
