@@ -309,10 +309,13 @@ const wayOf=id=>WAYS.find(w=>w.id===id);
 const keyOf=(w,o)=>w.ask(o);
 const full=(eq,ans)=>eq.replace('_',ans);
 const eqHtml=eq=>eq.split(' ').map(p=>p==='_'?'<span class="box" data-a="clear"></span>':`<span ${/[а-я]/.test(p)?'class="t"':''}>${p}</span>`).join('');
+// Same endings as src/lib/numbers.ts: the owner's voice clips are found by the exact text.
+const ending=(n,k)=>`${n}-${(!n||n%10?['ээс ийг','ээс ийг','оос ыг','аас ыг','өөс ийг','аас ыг','аас г','оос г','аас ыг','өөс ийг'][n%10]:n%100?['','аас ыг','оос ийг','аас ийг','өөс ийг','аас ийг','аас ыг','аас ыг','аас ыг','ээс ийг'][n/10%10]:'аас г').split(' ')[k]}`;
 function spoken(eq){
  let m;if(m=eq.match(/^(\d+) \+ _ = (\d+)$/))return `${m[1]} дээр хэдийг нэмбэл ${m[2]} болох вэ?`;
  if(m=eq.match(/^(\d+) × _ = (\d+)$/))return `Хэдийг ${m[1]} дахин авбал ${m[2]} болох вэ?`;
- return eq.replace(' + ',' нэмэх нь ').replace(' − ',' хасах нь ').replace(' × ',' үржүүлэх нь ').replace(' ÷ ',' хуваах нь ').replace(' = _',' хэд вэ?');
+ if(m=eq.match(/^(\d+) − (\d+) = _$/))return `${ending(+m[1],0)} ${ending(+m[2],1)} хасвал хэд вэ?`;
+ return eq.replace(' + ',' дээр нэмэх нь ').replace(' − ',' хасах нь ').replace(/(\d+) × /,(_,a)=>`${ending(+a,1)} үржих нь `).replace(/(\d+) ÷ /,(_,a)=>`${ending(+a,1)} хуваах нь `).replace(' = _',' хэд вэ?');
 }
 
 /* ---------- screens ---------- */
