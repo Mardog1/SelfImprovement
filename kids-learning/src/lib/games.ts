@@ -52,8 +52,16 @@ export type MixQ = { kind: "mix"; prompt: string; target: string };
 /** Movement break with a counter. Not scored. */
 export type MoveQ = { kind: "move"; prompt: string; icon: string; count: number };
 
+/** Brush the sand away and tell who is hidden in it. The options are the pictures to choose from. */
+export type DigQ = { kind: "dig"; prompt: string; options: string[]; answer: number };
+/** Copy a picture made of blocks. One letter per block (see BLOCKS), "." is empty. With `mirror` the right half is missing. */
+export type BuildQ = { kind: "build"; prompt: string; goal: string[]; mirror: boolean };
+/** Plan a way with arrows, then watch the traveller follow it. Cells are numbered row by row. */
+export type PathQ = { kind: "path"; prompt: string; size: number; start: number; goal: number; walls: number[]; who: string; home: string; wall: string };
+
 export type Question =
-  | ChoiceQ | OrderQ | MatchQ | MemoryQ | FeedQ | JumpQ | SpellQ | TraceQ | PairsQ | SortQ | PayQ | ClockQ | EchoQ | MixQ | MoveQ;
+  | ChoiceQ | OrderQ | MatchQ | MemoryQ | FeedQ | JumpQ | SpellQ | TraceQ | PairsQ | SortQ | PayQ | ClockQ | EchoQ | MixQ | MoveQ
+  | DigQ | BuildQ | PathQ;
 
 /** Movement breaks are fun, not a test, so they don't count towards the score. */
 export const isScored = (q: Question) => q.kind !== "move";

@@ -17,6 +17,7 @@ import Mascot, { type Mood } from "./Mascot";
 import Rich, { Pic } from "./Rich";
 import { Choice, Match, Memory, Order, Pairs } from "./game/quiz";
 import { Clock, Echo, Feed, Jump, Mix, Move, Pay, Sort, Spell, Trace } from "./game/hands";
+import { Build, Dig, Path } from "./game/wonders";
 
 /** `player` keeps a half-done lesson apart for each child on a shared device. */
 type Props = { player: string } & ({ mode: "lesson"; lessonId: string } | { mode: "quiz"; grade: 1 | 2; subject: SubjectId });
@@ -82,7 +83,7 @@ export default function Game(props: Props) {
       <div className="mx-auto max-w-xl space-y-4">
       <Exit href={back} />
       <div className="card pop space-y-6 text-center">
-        <div className="flex items-end justify-center gap-2"><Mascot size={130} /><Pic e={props.mode === "quiz" ? "🏆" : SUBJECTS[subject].icon} size={92} className="bob mb-6" /></div>
+        <div className="flex items-end justify-center gap-2"><Mascot size={130} /><Pic e={props.mode === "quiz" ? "🏆" : lesson?.icon ?? SUBJECTS[subject].icon} size={92} className="bob mb-6" /></div>
         <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{title}</h1>
         <div className="flex items-center justify-center gap-3"><p className="text-xl font-bold text-soft"><Rich>{intro}</Rich></p><Speaker text={explain} /></div>
         {left ? (
@@ -186,7 +187,8 @@ function Round({ q, n, next }: { q: Question; n: number; next: (firstTry: boolea
   const p = { miss, done, locked };
 
   return (
-    <div className="card pop space-y-6 !p-5 sm:!p-7">
+    // Boards fill a phone, so there the hint makes room again as soon as the child goes on.
+    <div className="card pop space-y-6 !p-5 sm:!p-7" onPointerDown={q.kind === "build" || q.kind === "path" ? () => setHint(null) : undefined}>
       <div className="flex items-center gap-3">
         <h2 className="flex-1 text-xl font-extrabold leading-snug sm:text-2xl"><Rich>{q.prompt}</Rich></h2>
         <Speaker text={q.prompt} />
@@ -205,6 +207,9 @@ function Round({ q, n, next }: { q: Question; n: number; next: (firstTry: boolea
       {q.kind === "clock" && <Clock q={q} {...p} />}
       {q.kind === "echo" && <Echo q={q} {...p} />}
       {q.kind === "mix" && <Mix q={q} {...p} />}
+      {q.kind === "dig" && <Dig q={q} {...p} />}
+      {q.kind === "build" && <Build q={q} {...p} />}
+      {q.kind === "path" && <Path q={q} {...p} />}
       {q.kind === "move" && <Move q={q} {...p} />}
       {/* Stays on screen while it speaks, also when the question is taller than the phone. */}
       <div className={`flex min-h-[92px] items-end gap-3 ${say ? "pointer-events-none sticky bottom-3 z-10" : ""}`} aria-live="polite">

@@ -20,6 +20,7 @@ type Props = {
 export default function HomeSections({ base, grade, best, player, mood = false }: Props) {
   const stars = LESSONS.reduce((s, l) => s + starsFor(best.get(l.id)), 0);
   const today = todaysGames(grade, best);
+  const wonder = SUBJECTS.gaihal;
   // How far the child has got in maths: the number game opens at the method for that lesson.
   const mathsWeek = Math.max(0, ...lessonsFor(grade, "mat").filter((l) => best.has(l.id)).map((l) => l.week));
 
@@ -45,7 +46,7 @@ export default function HomeSections({ base, grade, best, player, mood = false }
               return (
                 <Link key={l.id} href={`${base}/lesson/${l.id}`} className={`group flex flex-col items-center gap-1.5 rounded-3xl px-1.5 py-3 text-center text-white transition active:translate-y-1 sm:p-5 ${i === 0 ? "pulse-ring" : ""}`}
                   style={{ background: `linear-gradient(160deg, ${s.from}, ${s.to})`, boxShadow: i ? `0 6px 0 ${s.edge}` : undefined }}><LinkBusy />
-                  <Pic e={s.icon} size={60} className="transition group-hover:scale-110" />
+                  <Pic e={l.icon ?? s.icon} size={60} className="transition group-hover:scale-110" />
                   <span className="line-clamp-3 w-full text-sm font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-lg">{l.title}</span>
                 </Link>
               );
@@ -63,10 +64,18 @@ export default function HomeSections({ base, grade, best, player, mood = false }
         ))}
       </nav>
 
+      {/* Lessons made of what children like, wide and on their own so they are easy to find without reading. */}
+      <Link href={`${base}/gaihal`} className="group flex items-center gap-2 rounded-[28px] p-3 text-white transition active:translate-y-1 sm:gap-4 sm:p-5"
+        style={{ background: `linear-gradient(120deg, ${wonder.from}, ${wonder.to})`, boxShadow: `inset 0 3px 0 rgb(255 255 255 / .35), 0 7px 0 ${wonder.edge}` }}><LinkBusy />
+        <Pic e={wonder.icon} size={76} className="shrink-0 transition duration-300 group-hover:-rotate-6 group-hover:scale-110" />
+        <span className="min-w-0 flex-1 text-xl font-extrabold leading-tight sm:text-3xl">{wonder.name}</span>
+        <span className="flex shrink-0 gap-1">{["🚀", "🦈"].map((e) => <Pic key={e} e={e} size={48} />)}</span>
+      </Link>
+
       <nav aria-label="Хичээлүүд" className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
         {(Object.keys(SUBJECTS) as SubjectId[]).map((id) => {
           const ls = lessonsFor(grade, id);
-          if (!ls.length) return null;
+          if (!ls.length || id === "gaihal") return null;
           const s = SUBJECTS[id];
           const done = ls.filter((l) => (best.get(l.id) ?? 0) >= 0.6).length;
           return (

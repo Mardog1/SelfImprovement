@@ -335,8 +335,8 @@ export function Mix({ q, miss, done, locked }: PlayProps<MixQ>) {
           {made ? <span className="pop"><Blob c={made[1]} s={104} /></span> : a.length ? <Blob c={PAINT[a[0]]} s={84} /> : <span className="text-5xl font-black text-line">?</span>}
         </span>
       </div>
-      <div className="flex justify-center gap-5">
-        {Object.entries(PAINT).map(([c, hex]) => <button key={c} type="button" disabled={locked} onClick={() => tap(c)} className={`tile flex-col px-5 py-4 text-lg ${a.includes(c) ? "tile-on" : ""}`}><Blob c={hex} s={76} />{c}</button>)}
+      <div className="flex justify-center gap-2 sm:gap-5">
+        {Object.entries(PAINT).map(([c, hex]) => <button key={c} type="button" disabled={locked} onClick={() => tap(c)} className={`tile flex-col px-3 py-4 text-lg sm:px-5 ${a.includes(c) ? "tile-on" : ""}`}><Blob c={hex} s={76} />{c}</button>)}
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState } from "react";
 import type { ChoiceQ, MatchQ, MemoryQ, OrderQ, PairsQ } from "@/lib/games";
 import { shuffle } from "@/lib/games";
 import { sfx } from "@/lib/sfx";
-import Rich, { isShape, Pic } from "@/components/Rich";
+import Rich, { isOnePic, isShape, Pic } from "@/components/Rich";
 import { cardParts, splitLabel, Tile, type PlayProps } from "./shared";
 
 function Visual({ children }: { children: string }) {
@@ -12,7 +12,7 @@ function Visual({ children }: { children: string }) {
   return <div className={`min-h-28 whitespace-pre-line break-words rounded-3xl bg-[#fff6dc] px-5 py-6 text-center ${size}`}><Rich size="1.1em">{children}</Rich></div>;
 }
 
-function Options({ options, answer, skin, onRight, onWrong, locked }: { options: string[]; answer: number; skin?: "bubbles"; onRight: () => void; onWrong: () => void; locked: boolean }) {
+export function Options({ options, answer, skin, onRight, onWrong, locked }: { options: string[]; answer: number; skin?: "bubbles"; onRight: () => void; onWrong: () => void; locked: boolean }) {
   const [out, setOut] = useState<number[]>([]);
   const [won, setWon] = useState(false);
   const choose = (i: number) => {
@@ -36,7 +36,7 @@ function Options({ options, answer, skin, onRight, onWrong, locked }: { options:
   }
   const long = options.some((o) => o.length > 16);
   // Every card of a question looks the same: the picture on top, all in one size, the word below.
-  const cards = options.map(cardParts);
+  const cards = options.map((o) => (isOnePic(o) ? { parts: [[o, ""]] as [string, string][], join: "" } : cardParts(o)));
   const pics = cards.flatMap((c) => c.parts.map(([pic]) => pic));
   const shapes = pics.some(isShape), size = long ? 48 : cards.some((c) => c.parts.length > 1) ? 60 : 72;
   // Three picture cards stand side by side on a phone too, when their words are short enough for it.
@@ -55,7 +55,7 @@ function Options({ options, answer, skin, onRight, onWrong, locked }: { options:
                 {k > 0 && <span style={{ lineHeight: `${size}px` }}>{join}</span>}
                 <span className="flex min-w-0 flex-col items-center gap-2 text-center leading-tight">
                   {pic && <Pic e={pic} size={size} flat={shapes} />}
-                  <span><Rich>{word}</Rich></span>
+                  {word && <span><Rich>{word}</Rich></span>}
                 </span>
               </Fragment>
             ))}
