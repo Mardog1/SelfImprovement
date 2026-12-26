@@ -21,9 +21,10 @@ const ENDED: Record<string, string> = {
   "5-ын": "тавын", "0-ийг": "тэгийг", "1-ээр": "нэгээр", "2-оор": "хоёроор", "3-аар": "гурваар", "4-өөр": "дөрвөөр", "5-аар": "таваар",
   "9-ийн": "есийн", "10-ыг": "арвыг", "1-ийг": "нэгийг",
 };
+// The way the owner says them in the recordings.
 const LETTERS: Record<string, string> = {
   Б: "бэ", В: "вэ", Г: "гэ", Д: "дэ", Ж: "жэ", З: "зэ", Й: "хагас и", К: "ка", Л: "эл", М: "эм", Н: "эн", П: "пэ", Р: "эр", С: "эс", Т: "тэ",
-  Ф: "эф", Х: "ха", Ц: "цэ", Ч: "чэ", Ш: "ша", Щ: "ща", Ъ: "хатуугийн тэмдэг", Ь: "зөөлний тэмдэг",
+  Ф: "эф", Х: "хэ", Ц: "цэ", Ч: "чэ", Ш: "эш", Щ: "шчэ", Ъ: "хатуугийн тэмдэг", Ь: "зөөлний тэмдэг",
 };
 const FIXED: Record<string, string> = {
   // Saying the sign's name would give the answer away.
@@ -41,7 +42,9 @@ export function spokenWords(text: string): string {
     .replace(/(\d+)–(\d+)/g, (_, a, b) => `${number(+a)}ээс ${number(+b)}`)
     .replace(/\d+-[а-яөү]+/g, (w) => { if (!ENDED[w]) throw new Error(`No words for ${w}`); return ENDED[w]; })
     .replace(/\d+/g, (d, at: number, all: string) => number(+d, NOUN.test(all.slice(at + d.length))))
-    .replace(/(?<![А-Яа-яЁёӨөҮү])[бвгджзйклмнпрстфхцчшщъь](?![А-Яа-яЁёӨөҮү])/gi, (c) => LETTERS[c.toUpperCase()])
+    .replace(/(?<![А-Яа-яЁёӨөҮү])[бвгджзйклмнпрстфхцчшщъь](?![А-Яа-яЁёӨөҮү])/gi, (c, at: number, all: string) =>
+      // "л" and "ч" in a sentence are words of their own (бараг л, юу ч), unless the letter is what it is about.
+      /[лч]/.test(c) && !/үсэг нь $/.test(all.slice(0, at)) ? c : LETTERS[c.toUpperCase()])
     .replace(/\s*[—–]\s*/g, ", ").replace(/[()]/g, ", ").replace(/\s*\/\s*/g, ", ")
     .replace(/\.{2,}/g, ".").replace(/НЭГ-хоёр-гурав/, "нэг, хоёр, гурав")
     .replace(/\s+([,.!?])/g, "$1").replace(/,\s*(?=[,.!?])/g, "").replace(/\s+/g, " ").trim();
