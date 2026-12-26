@@ -17,8 +17,17 @@ export function Tile({ children, state = "", onClick, disabled, className = "", 
 
 /** Splits "🍎 алим" so the picture can be shown large above the word. */
 export function splitLabel(s: string): [string, string] {
-  const m = s.match(/^((?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|[\uFE0F\u200D\u20E3])+)\s+(.+)$/u);
+  const m = s.match(/^((?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|[\uFE0F\u200D]|▭|\d\uFE0F?\u20E3)+)\s+(.+)$/u);
   return m ? [m[1], m[2]] : ["", s];
+}
+
+/** An answer card as pictures with their words: "🔺 Гурвалжин + 🔴 Дугуй" is two of them, "🍎 алим" one. */
+export function cardParts(s: string): { parts: [string, string][]; join: string } {
+  for (const join of [" + ", ", "]) {
+    const parts = s.split(join).map(splitLabel);
+    if (parts.length > 1 && parts.every(([pic]) => pic)) return { parts, join: join.trim() === "+" ? "+" : "" };
+  }
+  return { parts: [splitLabel(s)], join: "" };
 }
 
 /**
