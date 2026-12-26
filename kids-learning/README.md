@@ -41,8 +41,8 @@ python generate.py v2          # өгүүлбэр бүрийг дуу болго
 python check.py v2             # яриа таних загвараар сонсож, буруу хэлснийг олно
 python generate.py v2 --takes .5
 python check.py v2 --pick      # дахин хэлүүлснээс хамгийн тодыг нь сонгоно
-node upload.mjs v2             # санд хуулж, сайтыг шинэ хувилбар руу шилжүүлнэ
-node upload.mjs use v1         # өмнөх хувилбар руу буцаана
+node upload.mjs v2             # санд хуулж, сайтыг шинэ хувилбар луу шилжүүлнэ
+node upload.mjs use v1         # өмнөх хувилбар луу буцаана
 ```
 Python нь `F:\voice-ai\omnivoice\venv\Scripts\python.exe`. Хичээлийн өгүүлбэр өөрчлөгдвөл шинэ өгүүлбэр нь дуу гартал 2, 3-р хоолойгоор уншигдана. Байршуулах түлхүүр (`upload-key.pem`) зөвхөн тэр компьютерт байна.
 
