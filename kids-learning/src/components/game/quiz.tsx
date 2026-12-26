@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { ChoiceQ, MatchQ, MemoryQ, OrderQ, PairsQ } from "@/lib/games";
 import { shuffle } from "@/lib/games";
 import { sfx } from "@/lib/sfx";
-import Rich, { Pic } from "@/components/Rich";
+import Rich, { isOnePic, Pic } from "@/components/Rich";
 import { splitLabel, Tile, type PlayProps } from "./shared";
 
 function Visual({ children }: { children: string }) {
@@ -12,7 +12,7 @@ function Visual({ children }: { children: string }) {
   return <div className={`min-h-28 whitespace-pre-line break-words rounded-3xl bg-[#fff6dc] px-5 py-6 text-center ${size}`}><Rich size="1.1em">{children}</Rich></div>;
 }
 
-function Options({ options, answer, skin, onRight, onWrong, locked }: { options: string[]; answer: number; skin?: "bubbles"; onRight: () => void; onWrong: () => void; locked: boolean }) {
+export function Options({ options, answer, skin, onRight, onWrong, locked }: { options: string[]; answer: number; skin?: "bubbles"; onRight: () => void; onWrong: () => void; locked: boolean }) {
   const [out, setOut] = useState<number[]>([]);
   const [won, setWon] = useState(false);
   const choose = (i: number) => {
@@ -35,16 +35,17 @@ function Options({ options, answer, skin, onRight, onWrong, locked }: { options:
     );
   }
   const long = options.some((o) => o.length > 16);
+  const pics = options.every(isOnePic);
   return (
-    <div className={`grid gap-4 ${long ? "grid-cols-1 sm:grid-cols-2" : options.length === 3 ? "grid-cols-1 min-[420px]:grid-cols-3" : "grid-cols-2"}`}>
+    <div className={`grid gap-4 ${pics && options.length === 3 ? "grid-cols-3" : long ? "grid-cols-1 sm:grid-cols-2" : options.length === 3 ? "grid-cols-1 min-[420px]:grid-cols-3" : "grid-cols-2"}`}>
       {options.map((o, i) => {
-        const [pic, word] = splitLabel(o);
+        const [pic, word] = isOnePic(o) ? [o, ""] : splitLabel(o);
         const state = won && i === answer ? "ok" : out.includes(i) ? "no" : "";
         return (
           <button key={i} disabled={locked || out.includes(i)} onClick={() => { sfx.tap(); choose(i); }}
             className={`tile ${state && `tile-${state}`} min-h-24 flex-col px-3 py-4 ${long ? "text-lg" : "text-2xl"}`}>
             {pic && <Pic e={pic} size={long ? 44 : 72} />}
-            <span className="leading-tight"><Rich>{word}</Rich></span>
+            {word && <span className="leading-tight"><Rich>{word}</Rich></span>}
           </button>
         );
       })}

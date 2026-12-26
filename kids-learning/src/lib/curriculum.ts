@@ -12,8 +12,9 @@ import {
   sortQ, drumQ, pianoQ, moveQ, bondQ, neighborQ, ordinalQ, missingQ, diffQ, placeQ, within1000Q, groupsQ, shareQ,
   remainderQ, doubleQ, clipsQ, diphthongQ,
 } from "./games";
+import { WONDERS } from "./wonders";
 
-export type SubjectId = "mat" | "mon" | "huno" | "ermd" | "irgen" | "hugjim" | "tamir" | "urlag";
+export type SubjectId = "mat" | "mon" | "huno" | "ermd" | "irgen" | "hugjim" | "tamir" | "urlag" | "gaihal";
 
 export const SUBJECTS: Record<SubjectId, { name: string; icon: string; color: string; from: string; to: string; edge: string; tone: "day" | "dawn" | "night" | "meadow" }> = {
   mat: { name: "Математик", icon: "🧮", color: "bg-[#3da9fc]", from: "#6cc4ff", to: "#2b8df0", edge: "#1c6fc4", tone: "day" },
@@ -24,6 +25,7 @@ export const SUBJECTS: Record<SubjectId, { name: string; icon: string; color: st
   hugjim: { name: "Хөгжим", icon: "🎵", color: "bg-[#d957d0]", from: "#f08be6", to: "#cb41c2", edge: "#962a8f", tone: "night" },
   tamir: { name: "Биеийн тамир", icon: "🤸", color: "bg-[#86b817]", from: "#b4dc4b", to: "#7fb011", edge: "#5a7f06", tone: "day" },
   urlag: { name: "Дүрслэх урлаг", icon: "🎨", color: "bg-[#12b5c9]", from: "#52d6e4", to: "#0ca3b8", edge: "#057687", tone: "meadow" },
+  gaihal: { name: "Гайхалтай ертөнц", icon: "🦖", color: "bg-[#f0a500]", from: "#ffc845", to: "#f08a00", edge: "#b86200", tone: "meadow" },
 };
 
 export type Lesson = {
@@ -36,7 +38,10 @@ export type Lesson = {
   goal: string;
   /** Short explanation shown before the game starts. */
   intro: string;
-  source: string;
+  /** The state's video lessons for the subject. The interest lessons have none. */
+  source?: string;
+  /** Shown in place of the lesson's number, for children who cannot read the title yet. */
+  icon?: string;
   make: () => Question[];
 };
 
@@ -702,6 +707,13 @@ LESSONS.push(
   ], 4)),
 );
 
+// ================= Гайхалтай ертөнц =================
+// Not in the textbooks: what children of 6–7 like, the same themes in both grades, harder in grade 2.
+LESSONS.push(...([1, 2] as const).flatMap((grade) => WONDERS.map((w, i): Lesson => ({
+  id: `${grade}-gaihal-${w.id}`, grade, subject: "gaihal", week: i + 1,
+  title: w.title, goal: w.goal, intro: w.intro, icon: w.icon, make: () => w.make(grade),
+}))));
+
 // ---------- Shared banks ----------
 
 const SEASON_BANK: (() => Question)[] = [
@@ -789,9 +801,12 @@ export function bestScores(results: { lesson_id: string; score: number; total: n
   return best;
 }
 
-/** Today's three games: the next unfinished lesson from three subjects, least-practised subjects first. */
+/**
+ * Today's three games: the next unfinished lesson of the two least-practised textbook subjects, then one
+ * from what children like. When either side is finished, the other fills its place.
+ */
 export function todaysGames(grade: 1 | 2, best: Map<string, number>): Lesson[] {
-  return (Object.keys(SUBJECTS) as SubjectId[])
+  const next = (Object.keys(SUBJECTS) as SubjectId[])
     .map((s, i) => {
       const ls = lessonsFor(grade, s);
       const done = ls.filter((l) => (best.get(l.id) ?? 0) >= 0.6).length;
@@ -799,6 +814,7 @@ export function todaysGames(grade: 1 | 2, best: Map<string, number>): Lesson[] {
     })
     .filter((x): x is typeof x & { next: Lesson } => Boolean(x.next))
     .sort((a, b) => a.share - b.share || a.i - b.i)
-    .slice(0, 3)
     .map((x) => x.next);
+  const fun = next.filter((l) => l.subject === "gaihal");
+  return [...next.filter((l) => l.subject !== "gaihal").slice(0, 3 - fun.length), ...fun];
 }

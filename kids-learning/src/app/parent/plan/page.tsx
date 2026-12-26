@@ -10,6 +10,7 @@ export default function PlanPage() {
           Хичээлүүд <a className="underline" href="https://econtent.edu.mn/book/1rangi">1-р анги</a>,{" "}
           <a className="underline" href="https://econtent.edu.mn/book/2rangi">2-р анги</a>-ийн сурах бичгийн дарааллыг дагана.
           Тоглохын өмнө эсвэл дараа нь номынхоо тухайн хуудсыг хамт үзээрэй. Өдөрт 15–20 минут, 7 хоногт 2–3 сэдэв үзэхийг зөвлөж байна.
+          «{SUBJECTS.gaihal.name}» нь сурах бичигт байхгүй, хүүхдийн сонирхолд тулгуурласан нэмэлт хэсэг.
         </p>
       </div>
       {([1, 2] as const).map((g) => (
