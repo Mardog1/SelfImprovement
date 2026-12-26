@@ -257,7 +257,7 @@ export const COURSE_DEFS: CourseDef[] = [
     exam: "Контейнерын практик ур чадвар",
     units: [
       ["Контейнерыг ажиллуулах, харах", "run, ps, logs, exec, stop, rm"],
-      ["Порт ба орчны хувьсагч", "-p, -e, контейнер руу холбогдох"],
+      ["Порт ба орчны хувьсагч", "-p, -e, контейнер лүү холбогдох"],
       ["Dockerfile дадлага", "FROM, COPY, RUN, CMD, ENTRYPOINT"],
       ["Layer ба кэш", "Build-ийг хурдан, image-ийг жижиг болгох"],
       ["Multi-stage build", "Build хийх, ажиллуулах орчныг салгах"],
