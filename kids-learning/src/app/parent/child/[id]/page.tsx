@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getMe, type Profile } from "@/lib/supabase/server";
 import { SUBJECTS, LESSONS, lessonsFor, type SubjectId } from "@/lib/curriculum";
 import AvatarPicker from "@/components/AvatarPicker";
+import { DeleteChild } from "@/components/DeleteCard";
 import GradePicker from "@/components/GradePicker";
 import MoodReport from "@/components/MoodReport";
 import { Pic } from "@/components/Rich";
@@ -11,7 +12,7 @@ import Markdown from "@/components/Markdown";
 
 export default async function ChildPage({ params }: PageProps<"/parent/child/[id]">) {
   const { id } = await params;
-  const { supabase } = await getMe();
+  const { supabase, profile } = await getMe();
   const { data: child } = await supabase.from("profiles").select("*").eq("id", id).eq("role", "child").single<Profile>();
   if (!child) notFound();
   const grade = (child.grade ?? 1) as 1 | 2;
@@ -94,6 +95,8 @@ export default async function ChildPage({ params }: PageProps<"/parent/child/[id
           </tbody>
         </table>
       </section>
+
+      {child.family_id === profile?.family_id && <DeleteChild childId={child.id} name={child.display_name} />}
     </div>
   );
 }

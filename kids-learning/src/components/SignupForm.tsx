@@ -28,6 +28,7 @@ export default function SignupForm({ invite }: { invite?: string }) {
         )}
         {state?.error && <p role="alert" className="text-rose-600">{state.error}</p>}
         <button className="btn w-full" disabled={pending}>Бүртгүүлэх</button>
+        <p className="text-center text-sm"><Link className="font-bold text-sky-600" href="/privacy">Сайт юу хадгалдаг вэ?</Link></p>
         <p className="text-center text-sm">Бүртгэлтэй юу? <Link className="font-bold text-sky-600" href="/login">Нэвтрэх</Link></p>
       </form>
     </main>

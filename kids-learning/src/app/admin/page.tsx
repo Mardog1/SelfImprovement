@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getMe, type Profile } from "@/lib/supabase/server";
+import ResetLink from "@/components/ResetLink";
+import { createServiceClient, getMe, type Profile } from "@/lib/supabase/server";
 import { signOut } from "../actions";
 
 export default async function AdminPage() {
@@ -14,6 +15,9 @@ export default async function AdminPage() {
     supabase.from("mood_checks").select("*", { count: "exact", head: true }),
   ]);
   const all = users ?? [];
+  // Whole addresses: two families can share the part before the @, and a link must reach the right one.
+  const { data: accounts } = await createServiceClient().auth.admin.listUsers({ perPage: 1000 });
+  const emails = new Map(accounts.users.map((a) => [a.id, a.email]));
   const byRole = (r: string) => all.filter((u) => u.role === r);
 
   return (
@@ -45,6 +49,18 @@ export default async function AdminPage() {
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="card">
+        <h2 className="text-xl font-extrabold">Нууц үгээ мартсан эцэг эх</h2>
+        <p className="mb-3 text-slate-500">Имэйлийг нь асууж, тухайн хүн мөн эсэхийг шалгаад линк гаргаж явуулна.</p>
+        <ul className="divide-y">
+          {byRole("parent").map((u) => (
+            <li key={u.id} className="space-y-2 py-3">
+              <p className="font-bold [overflow-wrap:anywhere]">{emails.get(u.id) ?? u.display_name}</p>
+              <ResetLink parentId={u.id} />
+            </li>
+          ))}
+        </ul>
       </div>
     </main>
   );
